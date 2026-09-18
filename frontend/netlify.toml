@@ -1,9 +1,13 @@
 [build]
   command = "npm run build"
-  publish = ".next"
+  functions = "netlify/functions"
 
 [build.environment]
   NODE_VERSION = "20"
+
+# Netlify Next.js plugin
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
 
 # Redirect all requests to index.html for client-side routing
 [[redirects]]
