@@ -1,0 +1,53 @@
+{
+  "segment": "base",
+  "initial_equity": 10000.0,
+  "final_equity": 1664.0551669999961,
+  "gross_pnl": 2332.375168,
+  "net_pnl": -8335.944833,
+  "total_fees": 10668.32,
+  "spread_cost": 8206.4,
+  "slippage_cost": 2461.92,
+  "commission_cost": 0.0,
+  "financing_cost": 0.0,
+  "n_trades": 3867,
+  "n_won": 1588,
+  "n_lost": 2279,
+  "win_rate": 41.065425394362556,
+  "profit_factor": 0.9136,
+  "expectancy": -2.1556619687095937,
+  "max_drawdown_pct": 89.8841248300039,
+  "avg_holding_bars": 12.636669252650634,
+  "long_trades": 2540,
+  "short_trades": 1327,
+  "data_split": {
+    "dev_range": [
+      "2013-01-01 00:00:00+00:00",
+      "2021-10-05 23:00:00+00:00"
+    ],
+    "val_range": [
+      "2021-10-06 00:00:00+00:00",
+      "2024-03-22 20:00:00+00:00"
+    ],
+    "holdout_range": [
+      "2024-03-24 22:00:00+00:00",
+      "2026-09-11 00:00:00+00:00"
+    ],
+    "sufficient_for_validation": true,
+    "warnings": []
+  },
+  "config": {
+    "vwap_session_start_utc": "00:00",
+    "vwap_atr_fraction": 0.5,
+    "atr_period": 14,
+    "atr_stop_mult": 2.0,
+    "r_multiple": 2.0,
+    "exit_mode": "fixed_r",
+    "warmup_bars": 80,
+    "time_exit_bars": 8,
+    "same_candle_tp_sl_rule": "lost"
+  },
+  "strategy_id": "ssrn_vwap_continuation_us30_v1",
+  "version": "1.0.0",
+  "source": "Berkowitz, Logue & Noser (1988)",
+  "research_only": true
+}

@@ -1,0 +1,53 @@
+{
+  "segment": "base",
+  "initial_equity": 10000.0,
+  "final_equity": 6371.689677000004,
+  "gross_pnl": 4564.419677,
+  "net_pnl": -3628.310323,
+  "total_fees": 8192.73,
+  "spread_cost": 6302.1,
+  "slippage_cost": 1890.63,
+  "commission_cost": 0.0,
+  "financing_cost": 0.0,
+  "n_trades": 1664,
+  "n_won": 419,
+  "n_lost": 1245,
+  "win_rate": 25.180288461538463,
+  "profit_factor": 0.9731,
+  "expectancy": -2.1804749537259616,
+  "max_drawdown_pct": 62.85409827401598,
+  "avg_holding_bars": 37.89723557692308,
+  "long_trades": 1002,
+  "short_trades": 662,
+  "data_split": {
+    "dev_range": [
+      "2013-01-01 00:00:00+00:00",
+      "2021-10-05 23:00:00+00:00"
+    ],
+    "val_range": [
+      "2021-10-06 00:00:00+00:00",
+      "2024-03-22 20:00:00+00:00"
+    ],
+    "holdout_range": [
+      "2024-03-24 22:00:00+00:00",
+      "2026-09-11 00:00:00+00:00"
+    ],
+    "sufficient_for_validation": true,
+    "warnings": []
+  },
+  "config": {
+    "lookback": 40,
+    "breakout_atr_fraction": 0.3,
+    "atr_period": 14,
+    "atr_stop_mult": 2.0,
+    "r_multiple": 2.5,
+    "exit_mode": "fixed_r",
+    "warmup_bars": 64,
+    "time_exit_bars": 0,
+    "same_candle_tp_sl_rule": "lost"
+  },
+  "strategy_id": "ssrn_atr_breakout_us30_v1",
+  "version": "1.0.0",
+  "source": "Classic trend-following breakout methodology (adapted for US30)",
+  "research_only": true
+}

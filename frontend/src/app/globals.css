@@ -1,0 +1,159 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Luxury Navy Theme - Global Fabric Design System Adaptation */
+@layer base {
+  :root {
+    /* Luxury Navy Palette */
+    --flow-bg: #070b16;
+    --flow-surface: #0f1626;
+    --flow-surface-2: #151f35;
+    --flow-surface-3: #1b2740;
+    --flow-border: #1e2d4a;
+    --flow-navy: #1d4ed8;
+    --flow-navy-2: #2563eb;
+    --flow-navy-3: #3b82f6;
+    --flow-navy-4: #60a5fa;
+    --flow-navy-5: #93c5fd;
+    --flow-blue: #3b82f6;
+    --flow-green: #22c55e;
+    --flow-red: #ef4444;
+    --flow-yellow: #f59e0b;
+    --flow-text: #f1f5f9;
+    --flow-muted: #64748b;
+    --flow-text-dim: #94a3b8;
+  }
+}
+
+@layer base {
+  html {
+    @apply antialiased;
+  }
+  
+  body {
+    @apply bg-flow-bg text-flow-text font-sans;
+    background-image: var(--tw-gradient-glow), var(--tw-gradient-surface);
+    background-repeat: no-repeat, no-repeat;
+    background-size: 100% 100%, 100% 100%;
+    min-height: 100vh;
+  }
+}
+
+@layer utilities {
+  /* Glass morphism utilities */
+  .glass {
+    @apply bg-flow-surface/60 backdrop-blur-xs border border-flow-border/50;
+    box-shadow: rgba(196, 160, 255, 0.03) 0px 0px 0.394781px 0px, 
+                rgba(255, 255, 255, 0.6) 0px 1px 0px 0px inset, 
+                rgba(0, 0, 0, 0.5) 0px 2px 6px 0px, 
+                rgba(167, 139, 250, 0.8) 0px 18px 42px -16px;
+  }
+  
+  .glass-card {
+    @apply bg-flow-surface/80 backdrop-blur-xs border border-flow-border/60 rounded-xl;
+    box-shadow: 0 8px 32px -12px rgba(0,0,0,0.5);
+  }
+  
+  .glass-card-hover {
+    @apply transition-all duration-300 hover:shadow-card-hover hover:border-flow-navy-3/50;
+  }
+  
+  /* Border shell gradient */
+  .border-shell {
+    position: relative;
+  }
+  
+  .border-shell::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: linear-gradient(140deg, rgba(59,130,246,0.55), rgba(255,255,255,0.05) 46%, rgba(96,165,250,0.4));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 300ms ease;
+  }
+  
+  .border-shell:hover::before {
+    opacity: 1;
+  }
+  
+  /* Typography utilities */
+  .text-display-lg {
+    @apply text-[60px] leading-[60px] font-semibold tracking-[-0.025em];
+  }
+  
+  .text-body-md {
+    @apply text-[16px] leading-[26px] font-normal;
+  }
+  
+  .text-label-md {
+    @apply text-[12px] leading-[16px] font-semibold tracking-[1.68px] uppercase;
+  }
+  
+  /* Animation utilities */
+  .animate-typing-cursor {
+    animation: typing-cursor 1s ease-in-out infinite;
+  }
+  
+  .animate-pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+  
+  .animate-packet-move {
+    animation: packet-move 3s ease-in-out infinite;
+  }
+  
+  .animate-globe-rotate {
+    animation: globe-rotate 20s linear infinite;
+  }
+  
+  .animate-fade-in-up {
+    animation: fade-in-up 0.5s ease-out forwards;
+  }
+  
+  .animate-shimmer {
+    animation: shimmer 2s linear infinite;
+    background-size: 200% 100%;
+  }
+  
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    @apply bg-flow-bg;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    @apply bg-flow-surface-2 rounded-[4px] hover:bg-flow-surface-3 transition-colors;
+  }
+  
+  ::-webkit-scrollbar-corner {
+    @apply bg-flow-bg;
+  }
+  
+  /* Focus visible styles */
+  .focus-visible-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flow-navy-3 focus-visible:ring-offset-2 focus-visible:ring-offset-flow-bg;
+  }
+  
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Custom keyframes are defined in tailwind.config.js and will be available via the animation utilities above */

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FLOW Hub — Applications</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --panel2: #334155; --text: #e2e8f0;
+      --muted: #94a3b8; --accent: #38bdf8; --danger: #f87171; --ok: #4ade80;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+           background: var(--bg); color: var(--text); }
+    header { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.5rem;
+             background: var(--panel); border-bottom: 1px solid var(--border); }
+    header h1 { font-size: 1.25rem; margin: 0; }
+    header .badge { color: var(--muted); font-size: 0.85rem; }
+    main { display: grid; grid-template-columns: 1fr 1fr 360px; gap: 1rem; padding: 1.5rem; align-items: start; }
+    section { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+    section h2 { margin: 0 0 0.75rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .toolbar { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+    select, input, textarea, button {
+      background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 0.45rem 0.6rem; font-size: 0.9rem;
+    }
+    button { cursor: pointer; }
+    button.primary { background: var(--accent); color: #082f49; font-weight: 600; border: none; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 0.5rem 0.5rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: var(--panel2); }
+    tbody tr.selected { background: #0c4a6e; }
+    .status-pill { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; }
+    .form-row { margin-bottom: 0.6rem; }
+    .form-row label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.2rem; }
+    .form-row input, .form-row textarea, .form-row select { width: 100%; }
+    .row { display: flex; gap: 0.5rem; }
+    .row > div { flex: 1; }
+    #detail h3 { margin: 0 0 0.75rem; }
+    .field { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.85rem;
+             border-bottom: 1px dashed var(--border); padding: 0.35rem 0; }
+    .field span:first-child { color: var(--muted); }
+    .msg { font-size: 0.85rem; margin-top: 0.5rem; }
+    .msg.ok { color: var(--ok); }
+    .msg.err { color: var(--danger); }
+    .hidden { display: none; }
+    #detailView dl { margin: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>FLOW Hub <span class="badge">— Applications</span></h1>
+  </header>
+  <main>
+    <section>
+      <h2>Applications</h2>
+      <div class="toolbar">
+        <select id="status-filter">
+          <option value="">All statuses</option>
+          <option>saved</option><option>applied</option><option>assessment</option>
+          <option>interview</option><option>offer</option><option>rejected</option><option>withdrawn</option>
+        </select>
+        <button id="refresh" class="primary">Refresh</button>
+        <span id="count" style="color:var(--muted);font-size:0.8rem"></span>
+      </div>
+      <table>
+        <thead><tr><th>ID</th><th>Company</th><th>Role</th><th>Status</th><th>Location</th></tr></thead>
+        <tbody id="jobs-tbody"><tr><td colspan="5" style="color:var(--muted)">Loading…</td></tr></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Details</h2>
+      <div id="detail">
+        <p style="color:var(--muted)">Select an application to view details.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Add application</h2>
+      <form id="add-form">
+        <div class="row">
+          <div class="form-row"><label>Company *</label><input name="company" required></div>
+          <div class="form-row"><label>Role *</label><input name="role" required></div>
+        </div>
+        <div class="row">
+          <div class="form-row"><label>Status *</label>
+            <select name="status" required>
+              <option>saved</option><option>applied</option><option>assessment</option>
+              <option>interview</option><option>offer</option><option>rejected</option><option>withdrawn</option>
+            </select>
+          </div>
+          <div class="form-row"><label>Source *</label><input name="source" required placeholder="manual"></div>
+        </div>
+        <div class="row">
+          <div class="form-row"><label>Location</label><input name="location"></div>
+          <div class="form-row"><label>Salary</label><input name="salary"></div>
+        </div>
+        <div class="form-row"><label>Notes</label><textarea name="notes" rows="3"></textarea></div>
+        <button type="submit" class="primary">Add application</button>
+        <span id="add-msg" class="msg"></span>
+      </form>
+    </section>
+  </main>
+  <script src="/applications/app.js"></script>
+</body>
+</html>

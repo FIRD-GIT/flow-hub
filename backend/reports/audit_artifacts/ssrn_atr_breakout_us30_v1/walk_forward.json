@@ -1,0 +1,20 @@
+{
+  "windows": [
+    {
+      "window": 1,
+      "bars": 21812,
+      "n_trades": 889,
+      "net_pnl": -494.77,
+      "profit_factor": 0.9939
+    },
+    {
+      "window": 2,
+      "bars": 21811,
+      "n_trades": 782,
+      "net_pnl": -4095.82,
+      "profit_factor": 0.9209
+    }
+  ],
+  "pooled_profit_factor": -1.0,
+  "note": "VWAP continuation walk-forward on development set"
+}

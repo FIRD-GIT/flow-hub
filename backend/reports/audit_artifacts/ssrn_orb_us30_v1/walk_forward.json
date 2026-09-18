@@ -1,0 +1,24 @@
+{
+  "windows": [
+    {
+      "window": "wf_1",
+      "bars": 34835,
+      "n_trades": 2635,
+      "net_pnl": -9471.29,
+      "expectancy": -3.5944,
+      "profit_factor": 0.6756,
+      "max_drawdown_pct": 95.03
+    },
+    {
+      "window": "wf_2",
+      "bars": 11612,
+      "n_trades": 972,
+      "net_pnl": -5181.76,
+      "expectancy": -5.331,
+      "profit_factor": 0.828,
+      "max_drawdown_pct": 58.91
+    }
+  ],
+  "pooled_profit_factor": -0.1363,
+  "note": "unfitted strategy: windows are pure evaluation segments"
+}

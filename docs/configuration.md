@@ -1,0 +1,99 @@
+# FLOW Hub — Configuration Reference
+
+**Scope:** application configuration only. No trading-strategy, no execution, no
+prop-firm, no broker settings are exposed — FLOW Hub is a manual-signal platform
+(research frozen; see `docs/research-status.md`).
+
+## 1. Environment variables
+
+All settings live in `backend/app/config.py` (pydantic-settings) and are read from
+environment / `.env` (path `backend/.env` per `SettingsConfigDict(env_file=".env")`).
+Copy `.env.example` → `backend/.env` to start.
+
+### Core (all implemented in config.py)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `postgresql://flowhub:flowhub_password@localhost:5432/flowhub` | SQLAlchemy DSN. Use `sqlite:///./flowhub.db` for local/test runs. |
+| `REDIS_URL` | `redis://localhost:6379` | Redis DSN (defined; only used if a feature needs cache/broker). |
+| `SECRET_KEY` | `dev-secret-key` | Development-only signing material. **Change in production**; never commit a real value. |
+| `DEBUG` | `false` | FastAPI debug mode. **Do not enable in production.** |
+| `CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | **Comma-separated string** (not JSON). Credentials mode is auto-disabled if `*` is used. |
+
+### Third-party / integrations
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `OPENROUTER_API_KEY` | `""` | Optional LLM for FLOW chat reasoning. Empty → `ai_status: not_configured` (grey). |
+| `FLOW_MODEL` | `meta-llama/llama-3.2-3b-instruct:free` | OpenRouter model id for the FLOW chat path. |
+| `ADZUNA_APP_ID` / `ADZUNA_API_KEY` / `REED_API_KEY` | `""` | Job-board API credentials for the Discovery Inbox. |
+| `TWELVE_DATA_API_KEY` | `""` | Optional market-data key (backend only, no trading). |
+
+### Risk guardrails (read-only; alerts only — no auto-execution)
+
+| Variable | Default |
+|---|---|
+| `MAX_DAILY_LOSS_PERCENT` / `MAX_CONCURRENT_OPEN_RISK_PERCENT` / `MAX_OPEN_POSITIONS_PER_SYMBOL` / `RISK_PER_TRADE_PERCENT` / `MAX_TOTAL_RISK_PERCENT` | 2.0 / 2.0 / 1 / 0.5 / 2.0 |
+
+### Job Discovery Inbox & Email Updates
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `GREENHOUSE_BOARDS` | `""` | Comma-separated Greenhouse tokens (explicitly permitted boards). |
+| `DISCOVERY_SOURCES_FILE` | `""` | Optional JSON allowlist overriding `GREENHOUSE_BOARDS` (schema: `backend/config/discovery_sources.json`). |
+| `DISCOVERY_REQUEST_TIMEOUT` / `DISCOVERY_REQUEST_DELAY` / `DISCOVERY_MAX_PAGES` | 15.0 / 1.0 / 3 | Politeness/rate limits for job-board polling. |
+| `GMAIL_CLIENT_ID` / `GMAIL_CLIENT_SECRET` / `GMAIL_REFRESH_TOKEN` | `""` | Gmail OAuth for the Email Updates Inbox; feature disabled unless all three are set. |
+| `GMAIL_LABEL` | `""` | Optional label-scoped read (e.g. `JobApplications`). |
+| `APP_CONFIG_DIR` | `config` | Directory for discovery/email allowlist + source config files. |
+
+> **No broker credentials, prop-firm credentials, or order-execution settings exist
+> in this project.** Market data (Kraken/Yahoo) is fetched read-only at runtime;
+> Kraken keys are not used by the API client. Adding execution settings is out of
+> scope while trading research is frozen.
+
+## 2. Timezone policy (authoritative)
+
+- All persisted datetimes are **UTC**.
+- Storage layer uses `DateTime(timezone=True)` where supported.
+- Application code uses `backend/app/utils/clock.py::naive_utcnow()` — a deliberate
+  **naive-UTC** convention that avoids SQLite/PostgreSQL timezone mismatches.
+- Serialization to the frontend is ISO-8601 UTC with a trailing `Z` where the field
+  is documented as UTC (see `docs/architecture.md`).
+
+**Do not mix local-time datetimes into persisted records.** Any new datetime field
+must go through `naive_utcnow()` or an explicit `datetime.now(timezone.utc)`.
+
+## 3. Missing values / validation
+
+- `config.py` uses `pydantic-settings` with documented defaults — a missing optional
+  variable falls back to the default rather than raising.
+- A malformed `DATABASE_URL` raises at engine-creation time with SQLAlchemy's clear
+  traceback (checked in Cycle 7 verification).
+- Secrets are never printed to logs anywhere in the codebase
+  (grep-verified in `docs/security-review.md`).
+
+## 4. Secrets handling
+
+- `.env` is listed in `.gitignore`; **never commit it**.
+- `.env.example` contains placeholder values only — no real credentials.
+- The only credentials this app consumes are third-party API keys (job boards,
+  OpenRouter, Gmail); none of them are trading or broker credentials.
+
+## 5. Data & report directories
+
+- `reports/` at the repository root holds all generated research/quality reports —
+  treat as append-only evidence; do not delete failed experiments.
+- `backend/data/` holds extended datasets and caches.
+- Neither path is currently configurable via environment variable; changing them
+  requires a code change. (Recorded as a deferred enhancement — see the completion
+  report's Remaining Work section.)
+
+## 6. Production checklist
+
+1. `DEBUG=false`; serve the frontend with nginx or `next start`, not the API process.
+2. Set `CORS_ORIGINS` explicitly — never `*` remotely.
+3. Postgres DSN with a real password; never commit it. Replace `SECRET_KEY` with a
+   long random value.
+4. Follow the CSP/origin guidance in `docs/architecture.md` §"Production hardening"
+   and `docs/security-review.md` §3.
+5. All timestamps are UTC regardless of host timezone (§2 policy).

@@ -1,0 +1,23 @@
+{
+  "stress_25": {
+    "net_pnl": -3961.82,
+    "expectancy": -2.3838,
+    "profit_factor": 0.9701,
+    "max_drawdown_pct": 65.03,
+    "n_trades": 1662
+  },
+  "stress_50": {
+    "net_pnl": -4100.26,
+    "expectancy": -2.476,
+    "profit_factor": 0.9687,
+    "max_drawdown_pct": 65.59,
+    "n_trades": 1656
+  },
+  "severe": {
+    "net_pnl": -4786.08,
+    "expectancy": -2.8936,
+    "profit_factor": 0.961,
+    "max_drawdown_pct": 67.84,
+    "n_trades": 1654
+  }
+}

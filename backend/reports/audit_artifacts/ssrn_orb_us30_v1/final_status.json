@@ -1,0 +1,7 @@
+{
+  "strategy_id": "ssrn_orb_us30_v1",
+  "final_status": "FAIL_COSTS",
+  "reason": "negative net expectancy in development",
+  "research_only": true,
+  "live_execution_enabled": false
+}

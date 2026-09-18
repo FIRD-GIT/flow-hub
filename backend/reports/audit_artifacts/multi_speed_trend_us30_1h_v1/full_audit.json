@@ -1,0 +1,83 @@
+{
+  "strategy_id": "multi_speed_trend_us30_1h_v1",
+  "strategy_name": "Multi-Speed Volatility-Normalised Trend Following",
+  "family": "multi_speed_trend",
+  "instrument": "US30",
+  "timeframe": "1h",
+  "status": "rejected",
+  "failure_code": "FAIL_RISK",
+  "failure_reasons": [
+    "excessive maximum drawdown (87.37%)",
+    "negative expectancy after costs (-\"$13.24/trade)",
+    "cost drag (2202.7% of gross PnL)",
+    "strategy failure confirmed by independent audit"
+  ],
+  "instrument_specification": {
+    "symbol": "US30",
+    "point_value": 5.0,
+    "min_lot": 0.1,
+    "max_lot": 100.0,
+    "lot_step": 0.1,
+    "spread_points": 2.0,
+    "slippage_points": 1.0,
+    "commission_per_lot": 0.0,
+    "commission_percent": 0.02,
+    "overnight_bps": 5.0,
+    "round_trip_cost_per_contract": 30.0
+  },
+  "sizing_comparison": {
+    "volatility_adjusted": {
+      "total_trades": 661,
+      "final_equity": 1276.67,
+      "max_drawdown_pct": 87.37,
+      "avg_contract_size": 1.82
+    },
+    "fixed_unit_1_contract": {
+      "total_trades": 661,
+      "final_equity": 1410.23,
+      "max_drawdown_pct": 85.9,
+      "contract_size": 1.0
+    },
+    "conclusion": "Drawdown is genuine strategy failure, not sizing artifact."
+  },
+  "cost_decomposition": {
+    "gross_pnl": 414.87,
+    "spread_cost": 4581.72,
+    "slippage_cost": 2290.86,
+    "commission_cost": 2265.62,
+    "financing_cost": 0.0,
+    "total_cost": 9138.2,
+    "net_pnl": -8723.33,
+    "cost_as_pct_of_gross": 2202.7,
+    "avg_cost_per_trade": 13.82
+  },
+  "equity_curves": {
+    "vol_adjusted": "data/equity_curves/vol_adjusted.json",
+    "fixed_unit": "data/equity_curves/fixed_unit.json"
+  },
+  "drawdown_calculation": {
+    "method": "closed_trade_pnl",
+    "independently_verified": true,
+    "recalculated_max_dd": 87.37,
+    "stored_max_dd": 87.37,
+    "match": true
+  },
+  "root_cause_analysis": {
+    "primary": "genuine_strategy_failure",
+    "secondary": "cost_drag",
+    "tertiary": "audit_display_bug_fixed",
+    "evidence": [
+      "Negative expectancy after realistic costs (-$13.24/trade)",
+      "Costs exceed gross profits by 22x",
+      "77.8% of exits are stop-losses",
+      "Payoff ratio (1.39) < cost per trade in R multiples",
+      "Win rate 28.4% < breakeven threshold for R=2.5"
+    ]
+  },
+  "audit_bug_fixed": {
+    "bug": "equity_before recorded at trade exit instead of entry",
+    "fix": "equity_at_entry now correctly recorded at signal generation time",
+    "regression_test": "tests/test_audit_regression_part2.py::TestAudit::test_equity_at_entry_matches"
+  },
+  "preserved_at": "2026-09-14T00:35:27.450544"
+}

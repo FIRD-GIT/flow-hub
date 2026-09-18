@@ -1,0 +1,43 @@
+{
+  "instrument_spec": {
+    "symbol": "US30",
+    "point_value": 5.0,
+    "min_lot": 0.1,
+    "max_lot": 100.0,
+    "lot_step": 0.1,
+    "spread_pts": 1.0,
+    "slippage_pts": 0.3,
+    "commission_pct": 0.0,
+    "overnight_bps": 2.5
+  },
+  "n_trades": 3867,
+  "equity_verification": {
+    "final_equity": 1664.0551669999961,
+    "peak_equity": 14965.882768999993,
+    "max_drawdown": 89.8841,
+    "errors": [],
+    "verified": true
+  },
+  "risk_allocation": {
+    "total": 3867,
+    "mismatches": 0,
+    "verified": true
+  },
+  "cost_decomposition": {
+    "gross_pnl": 2332.38,
+    "spread_cost": 8206.4,
+    "slippage_cost": 2461.92,
+    "commission_cost": 0.0,
+    "financing_cost": 0.0,
+    "total_cost": 10668.32,
+    "net_pnl": -8335.94,
+    "cost_pct_gross": 457.4
+  },
+  "independent_max_drawdown_pct": 89.8841,
+  "runner_max_drawdown_pct": 89.8841,
+  "drawdown_match": true,
+  "overlapping_positions": 0,
+  "lookahead_violations": 0,
+  "accounting_errors": [],
+  "passed": true
+}

@@ -1,0 +1,5 @@
+{
+  "_comment": "Explicitly permitted job-discovery sources. FLOW Hub only ever fetches from sources listed here (or the GREENHOUSE_BOARDS env var). No scraping of sites that prohibit automated extraction. Add a board by its Greenhouse token, e.g. 'stripe' -> boards.greenhouse.io/stripe.",
+  "version": 1,
+  "greenhouse_boards": []
+}

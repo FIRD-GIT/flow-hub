@@ -1,0 +1,12 @@
+{
+  "method": "bootstrap",
+  "n_simulations": 5000,
+  "seed": 42,
+  "median_terminal_equity": 6664.21,
+  "p05_terminal_equity": -7928.65,
+  "p95_terminal_equity": 21491.17,
+  "median_max_drawdown_pct": 8350.49,
+  "p95_max_drawdown_pct": 18598.26,
+  "p95_losing_streak": 31.0,
+  "prob_negative_terminal": 0.653
+}

@@ -1,0 +1,60 @@
+{
+  "strategy_id": "ssrn_orb_us30_v1",
+  "bars": 77412,
+  "data_range": [
+    "2013-01-01 00:00:00+00:00",
+    "2026-09-11 00:00:00+00:00"
+  ],
+  "n_trades": 2932,
+  "gross_pnl": -3881.1,
+  "net_pnl": -9544.81,
+  "win_rate_pct": 36.6,
+  "profit_factor": 0.68,
+  "expectancy_per_trade": -3.26,
+  "max_drawdown_pct": 95.61,
+  "long_trades": 1523,
+  "short_trades": 1409,
+  "rejected_by_cost": 92,
+  "cost_decomposition": {
+    "gross_pnl": -3881.1,
+    "spread_cost": 4356.7,
+    "slippage_cost": 1307.01,
+    "commission_cost": 0.0,
+    "financing_cost": 0.0,
+    "total_cost": 5663.71,
+    "net_pnl": -9544.81,
+    "cost_pct_gross": 145.93
+  },
+  "audit": {
+    "n_trades": 2932,
+    "equity_verification": {
+      "final_equity": 455.19295000000835,
+      "peak_equity": 10156.492252,
+      "max_drawdown": 95.614,
+      "errors": [],
+      "verified": true
+    },
+    "risk_allocation": {
+      "total": 2932,
+      "mismatches": 0,
+      "verified": true
+    },
+    "cost_decomposition": {
+      "gross_pnl": -3881.1,
+      "spread_cost": 4356.7,
+      "slippage_cost": 1307.01,
+      "commission_cost": 0.0,
+      "financing_cost": 0.0,
+      "total_cost": 5663.71,
+      "net_pnl": -9544.81,
+      "cost_pct_gross": 145.93
+    },
+    "independent_max_drawdown_pct": 95.614,
+    "runner_max_drawdown_pct": 95.614,
+    "drawdown_match": true,
+    "overlapping_positions": 0,
+    "lookahead_violations": 0,
+    "accounting_errors": [],
+    "passed": true
+  }
+}

@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Create test_stage2_assumptions.py - Part 1: imports and helpers."""
+import pathlib
+
+lines = []
+lines.append('"""Stage 2 tests: Instrument profiles, per-instrument costs, session filters, assumptions manifest."""')
+lines.append("")
+lines.append("from datetime import datetime, timedelta, time")
+lines.append("import pandas as pd")
+lines.append("import pytest")
+lines.append("from app.services import backtest_engine")
+lines.append("from app.services.backtest_engine import BacktestConfig, run_backtest")
+lines.append("from app.models.instrument_profile import load_instrument_profiles")
+lines.append("from app.services.risk_engine import InstrumentRiskLimits, GlobalRiskLimits")
+lines.append("")
+lines.append("BASE = datetime(2026, 1, 1)")
+lines.append("")
+lines.append("def frame(rows):")
+lines.append("    return pd.DataFrame(rows, index=[BASE + timedelta(minutes=15 * i) for i in range(len(rows))])")
+lines.append("")
+lines.append('def rows(count=35, price=100):')
+lines.append('    return [{"open": price, "high": price + 1, "low": price - 1, "close": price, "volume": 1} for _ in range(count)]')
+lines.append("")
+lines.append("def cfg(symbols=None, **kwargs):")
+lines.append('    return BacktestConfig(symbols=symbols or ["BTCUSD"], lookback_days=1, **kwargs)')
+lines.append("")
+lines.append("def patch_candidates(monkeypatch, plans):")
+lines.append("    def candidate(symbol, history, timestamp, config=None):")
+lines.append("        signal_type = plans.get(symbol, {}).get(timestamp)")
+lines.append("        if not signal_type:")
+lines.append("            return None")
+lines.append('        return {"symbol": symbol, "signal_type": signal_type, "entry": 100.0,')
+lines.append('                "stop_loss": 95.0 if signal_type == "long" else 105.0,')
+lines.append('                "take_profit": 110.0 if signal_type == "long" else 90.0,')
+lines.append('                "smc_reasons": ["fixture"], "timestamp": timestamp}')
+lines.append('    monkeypatch.setattr(backtest_engine, "_candidate", candidate)')
+lines.append("")
+
+# Write part 1 to file
+pathlib.Path("backend/tests/test_stage2_assumptions.py").write_text("\n".join(lines))
+print("Part 1 written")

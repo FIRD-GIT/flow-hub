@@ -1,0 +1,20 @@
+# Local secrets and environment files
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node/Next.js
+node_modules/
+.next/
+
+# Local research outputs
+research/backtests/*.json
+
+# OS/editor files
+.DS_Store
+.vscode/

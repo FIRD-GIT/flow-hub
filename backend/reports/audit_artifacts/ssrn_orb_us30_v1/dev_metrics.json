@@ -1,0 +1,59 @@
+{
+  "segment": "base",
+  "initial_equity": 10000.0,
+  "final_equity": 500.02004000000824,
+  "gross_pnl": -3856.28996,
+  "net_pnl": -9499.97996,
+  "total_fees": 5643.6900000000005,
+  "spread_cost": 4341.3,
+  "slippage_cost": 1302.39,
+  "commission_cost": 0.0,
+  "financing_cost": 0.0,
+  "n_trades": 2832,
+  "n_won": 1036,
+  "n_lost": 1796,
+  "win_rate": 36.5819209039548,
+  "profit_factor": 0.6787,
+  "expectancy": -3.3545126977401134,
+  "max_drawdown_pct": 95.18060980252685,
+  "avg_holding_bars": 10.962923728813559,
+  "long_trades": 1457,
+  "short_trades": 1375,
+  "data_split": {
+    "dev_range": [
+      "2013-01-01 00:00:00+00:00",
+      "2021-06-11 17:00:00+00:00"
+    ],
+    "val_range": [
+      "2021-06-11 18:00:00+00:00",
+      "2024-01-25 18:00:00+00:00"
+    ],
+    "holdout_range": [
+      "2024-01-25 19:00:00+00:00",
+      "2026-09-11 00:00:00+00:00"
+    ],
+    "sufficient_for_validation": true,
+    "warnings": []
+  },
+  "config": {
+    "orb_minutes": 60,
+    "session_start_utc": "13:00",
+    "orb_session_start_utc": "13:00",
+    "atr_period": 14,
+    "atr_stop_mult": 2.0,
+    "r_multiple": 2.0,
+    "entry_mode": "close_above",
+    "direction": "both",
+    "vol_filter": "exclude_low",
+    "vol_lookback": 100,
+    "vol_low_pct": 25.0,
+    "vol_high_pct": 75.0,
+    "warmup_bars": 80,
+    "time_exit_bars": 8,
+    "same_candle_tp_sl_rule": "lost"
+  },
+  "strategy_id": "ssrn_orb_us30_v1",
+  "version": "1.0.0",
+  "source": "SSRN 4416622 (verified via SSRN listing, 2026-09-14)",
+  "research_only": true
+}

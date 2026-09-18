@@ -1,0 +1,117 @@
+{
+  "BTCUSD": {
+    "name": "Bitcoin / US Dollar",
+    "symbol": "BTCUSD",
+    "asset_class": "crypto",
+    "source": "kraken",
+    "quote_currency": "USD",
+    "fee_percent_per_side": 0.26,
+    "slippage_percent_per_side": 0.05,
+    "risk_percent_per_trade": 0.5,
+    "max_concurrent_open_risk_percent": 1.5,
+    "point_value": 1.0,
+    "session_windows": [
+      {
+        "start": "00:00",
+        "end": "23:59",
+        "timezone": "UTC"
+      }
+    ],
+    "session_name": "crypto_24h"
+  },
+  "ETHUSD": {
+    "name": "Ethereum / US Dollar",
+    "symbol": "ETHUSD",
+    "asset_class": "crypto",
+    "source": "kraken",
+    "quote_currency": "USD",
+    "fee_percent_per_side": 0.26,
+    "slippage_percent_per_side": 0.05,
+    "risk_percent_per_trade": 0.5,
+    "max_concurrent_open_risk_percent": 1.5,
+    "point_value": 1.0,
+    "session_windows": [
+      {
+        "start": "00:00",
+        "end": "23:59",
+        "timezone": "UTC"
+      }
+    ],
+    "session_name": "crypto_24h"
+  },
+  "XAUUSD": {
+    "name": "Gold / US Dollar",
+    "symbol": "XAUUSD",
+    "asset_class": "metals",
+    "source": "yahoo_finance",
+    "quote_currency": "USD",
+    "fee_percent_per_side": 0.04,
+    "slippage_percent_per_side": 0.03,
+    "risk_percent_per_trade": 0.5,
+    "max_concurrent_open_risk_percent": 2.0,
+    "point_value": 100.0,
+    "session_windows": [
+      {
+        "start": "08:00",
+        "end": "10:00",
+        "timezone": "UTC"
+      },
+      {
+        "start": "13:00",
+        "end": "15:00",
+        "timezone": "UTC"
+      },
+      {
+        "start": "15:30",
+        "end": "17:00",
+        "timezone": "UTC"
+      }
+    ],
+    "session_name": "gold_trading_hours"
+  },
+  "US30": {
+    "name": "Dow Jones Industrial Average",
+    "symbol": "US30",
+    "asset_class": "index",
+    "source": "yahoo_finance",
+    "quote_currency": "USD",
+    "fee_percent_per_side": 0.02,
+    "slippage_percent_per_side": 0.02,
+    "risk_percent_per_trade": 0.5,
+    "max_concurrent_open_risk_percent": 2.0,
+    "point_value": 5.0,
+    "session_windows": [
+      {
+        "start": "00:00",
+        "end": "23:59",
+        "timezone": "UTC"
+      }
+    ],
+    "session_name": "us30_24h"
+  },
+  "EURUSD": {
+    "name": "Euro / US Dollar",
+    "symbol": "EURUSD",
+    "asset_class": "forex",
+    "source": "yahoo_finance",
+    "quote_currency": "USD",
+    "fee_percent_per_side": 0.05,
+    "slippage_percent_per_side": 0.03,
+    "risk_percent_per_trade": 0.5,
+    "max_concurrent_open_risk_percent": 2.0,
+    "point_value": 10000.0,
+    "session_windows": [
+      {
+        "start": "08:00",
+        "end": "10:00",
+        "timezone": "UTC"
+      },
+      {
+        "start": "13:00",
+        "end": "15:00",
+        "timezone": "UTC"
+      }
+    ],
+    "session_name": "forex_trading_hours"
+  }
+}
