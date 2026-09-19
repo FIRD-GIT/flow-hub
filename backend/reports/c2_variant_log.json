@@ -1,0 +1,25 @@
+{
+  "description": "C2 Rest-of-Day Momentum — variant log (append-only)",
+  "spec_version": "0.1.0",
+  "spec_sha256": "c422605420365b9c9572847f24fff1561e55073321a701d26c17b0d44161a66e",
+  "spec_frozen_at": "2026-09-19T21:30:00Z",
+  "entries": [
+    {
+      "event": "spec_freeze",
+      "timestamp": "2026-09-19T21:30:00Z",
+      "spec_version": "0.1.0",
+      "spec_sha256": "c422605420365b9c9572847f24fff1561e55073321a701d26c17b0d44161a66e",
+      "note": "Spec frozen after plumbing test (XAUUSD), bug fixes, and ambiguity resolution. No further parameter changes permitted."
+    },
+    {
+      "event": "plumbing_test",
+      "timestamp": "2026-09-19T21:25:00Z",
+      "instrument": "XAUUSD",
+      "mode": "plumbing",
+      "data": "../data/hf_cache/XAUUSD_1m.csv",
+      "limit": 50000,
+      "result": "CLEAN",
+      "note": "PLUMBING TEST ONLY — NOT logged as a C2 trial. C2 mechanism (gamma hedging into US cash close at 16:00 ET) does not exist in gold. XAUUSD runs excluded from C2 validation."
+    }
+  ]
+}

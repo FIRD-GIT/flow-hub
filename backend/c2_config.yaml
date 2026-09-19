@@ -1,0 +1,39 @@
+# C2 Rest-of-Day Momentum - FROZEN Spec v0.1 (2026-09-19)
+# Frozen after Phase 3 (plumbing test clean, bugs fixed, ambiguities resolved).
+# Any change after this freeze becomes a new spec version.
+# SHA-256 recorded in variant log (see backend/reports/c2_variant_log.json).
+
+global:
+  storage_tz: UTC
+  session_tz: America/New_York
+  signal_bars: completed_only
+  entry: next_bar_open
+  risk_per_trade_pct: 0.25
+  notional_cap_x_equity: 1.0
+  max_positions_per_instrument: 1
+  us30_nas100_open_risk_cap_pct: 0.5
+  daily_loss_cap_pct: 1.0
+  weekly_loss_cap_pct: 3.0
+  kill_switch_drawdown_pct: 10.0
+  cost_multipliers_to_run: [1.0, 1.5, 2.0]
+  slippage:
+    entry_spread_frac: 0.5
+    stop_spread_frac: 1.0
+
+c2_rest_of_day_into_close:
+  instruments: [US30, NAS100]
+  xauusd_exploratory: true
+  signal_time: "15:30"
+  exit_time: "15:59"
+  z_lookback_sessions: 60
+  z_threshold: 0.5
+  stop_median_30m_range_mult: 1.0
+  stop_lookback_sessions: 20
+  skip:
+    - us_early_close
+    - us_holiday
+    - entry_spread_gt_3x_median
+  benchmark_check:
+    description: "Average gross move per trade must be >= 2x round-trip cost before signal-based backtest"
+    gate: gross_move >= 2.0 * round_trip_cost
+    instruments: [US30, NAS100]
