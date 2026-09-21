@@ -1,0 +1,506 @@
+[
+  {
+    "year": 2021,
+    "month": 5,
+    "filename": "NAS100_2021_05.csv",
+    "rows": 6480,
+    "first_ts": "2021-05-25 00:00:00",
+    "last_ts": "2021-05-31 23:59:00",
+    "sha256": "a7f9b1f89b3e45f6dce2c3a7847dc98c182d9e51e68a617e90101372246cb0f9"
+  },
+  {
+    "year": 2021,
+    "month": 6,
+    "filename": "NAS100_2021_06.csv",
+    "rows": 29369,
+    "first_ts": "2021-06-01 00:00:00",
+    "last_ts": "2021-06-30 23:59:00",
+    "sha256": "0849e0a17122d96b6c9de31a441263eaddebc01955651f6339ea0633c1b8aaac"
+  },
+  {
+    "year": 2021,
+    "month": 7,
+    "filename": "NAS100_2021_07.csv",
+    "rows": 29053,
+    "first_ts": "2021-07-01 00:00:00",
+    "last_ts": "2021-07-30 20:14:00",
+    "sha256": "9b899d51d5d65791c40d9288e4b6c029674b511e5195c697d9cf4f106f4e81f7"
+  },
+  {
+    "year": 2021,
+    "month": 8,
+    "filename": "NAS100_2021_08.csv",
+    "rows": 29488,
+    "first_ts": "2021-08-01 22:00:00",
+    "last_ts": "2021-08-31 23:59:00",
+    "sha256": "6f3b9e5fdd5a7ba627e15be105263ad10321e14dbc4e75ac3512564d0c95cf0a"
+  },
+  {
+    "year": 2021,
+    "month": 9,
+    "filename": "NAS100_2021_09.csv",
+    "rows": 29175,
+    "first_ts": "2021-09-01 00:00:00",
+    "last_ts": "2021-09-30 23:59:00",
+    "sha256": "f185d4eb7f2f216bcf0de9c45cd3c818847d28a0e961b9518de7d7d21d3decae"
+  },
+  {
+    "year": 2021,
+    "month": 10,
+    "filename": "NAS100_2021_10.csv",
+    "rows": 28035,
+    "first_ts": "2021-10-01 00:00:00",
+    "last_ts": "2021-10-31 23:59:00",
+    "sha256": "8dbe5afea4952d55166d870718cb424d81136ce4bd5c99aa31770c9bf539a32a"
+  },
+  {
+    "year": 2021,
+    "month": 11,
+    "filename": "NAS100_2021_11.csv",
+    "rows": 28933,
+    "first_ts": "2021-11-01 00:00:00",
+    "last_ts": "2021-11-30 23:59:00",
+    "sha256": "67b4c05d34ff156b2a2aede20807997e966c315c24c5e0cdfb9c8b242ccff4ae"
+  },
+  {
+    "year": 2021,
+    "month": 12,
+    "filename": "NAS100_2021_12.csv",
+    "rows": 29262,
+    "first_ts": "2021-12-01 00:00:00",
+    "last_ts": "2021-12-31 21:14:00",
+    "sha256": "790a79686a780eebc5759edf9faae757d9d906584c95df66ce2131ee66170e12"
+  },
+  {
+    "year": 2022,
+    "month": 1,
+    "filename": "NAS100_2022_01.csv",
+    "rows": 27836,
+    "first_ts": "2022-01-02 23:00:00",
+    "last_ts": "2022-01-31 23:59:00",
+    "sha256": "b7a132d099a72445284424008b26f0420bdaf01b40edcd3ad02bcc9931c299be"
+  },
+  {
+    "year": 2022,
+    "month": 2,
+    "filename": "NAS100_2022_02.csv",
+    "rows": 26500,
+    "first_ts": "2022-02-01 00:00:00",
+    "last_ts": "2022-02-28 23:59:00",
+    "sha256": "f6e0279827edd734d42dc19404e3ee909ece369af02faa5d3f5949f9e3e69066"
+  },
+  {
+    "year": 2022,
+    "month": 3,
+    "filename": "NAS100_2022_03.csv",
+    "rows": 30756,
+    "first_ts": "2022-03-01 00:00:00",
+    "last_ts": "2022-03-31 23:59:00",
+    "sha256": "9c8053d719d172beb8c84cc732be4388ba4ac6f5cdcbba531e7a8b2a209ddec1"
+  },
+  {
+    "year": 2022,
+    "month": 4,
+    "filename": "NAS100_2022_04.csv",
+    "rows": 26578,
+    "first_ts": "2022-04-01 00:00:00",
+    "last_ts": "2022-04-29 20:14:00",
+    "sha256": "13d2e2844631d12213c578315df037a9342d1cb658a498d2c0dc398fad286a51"
+  },
+  {
+    "year": 2022,
+    "month": 5,
+    "filename": "NAS100_2022_05.csv",
+    "rows": 29294,
+    "first_ts": "2022-05-01 22:00:00",
+    "last_ts": "2022-05-31 23:59:00",
+    "sha256": "571c728dd3aa9d4b291dedb1c655ef5d0256d6b1c8b16d6d69235562717a40f2"
+  },
+  {
+    "year": 2022,
+    "month": 6,
+    "filename": "NAS100_2022_06.csv",
+    "rows": 29174,
+    "first_ts": "2022-06-01 00:00:00",
+    "last_ts": "2022-06-30 23:59:00",
+    "sha256": "8e92f6b1ea76d0f31c35a9305f2cd1c3519c9d037214c8594e7ca77c151ef1d0"
+  },
+  {
+    "year": 2022,
+    "month": 7,
+    "filename": "NAS100_2022_07.csv",
+    "rows": 27835,
+    "first_ts": "2022-07-01 00:00:00",
+    "last_ts": "2022-07-31 23:59:00",
+    "sha256": "0966946e955135d34b52e9ef7971f96cf8ec8612228367e0c04d8c34dbf885b3"
+  },
+  {
+    "year": 2022,
+    "month": 8,
+    "filename": "NAS100_2022_08.csv",
+    "rows": 30698,
+    "first_ts": "2022-08-01 00:00:00",
+    "last_ts": "2022-08-31 23:59:00",
+    "sha256": "32689beea810723b0e68562723326c241ac976cd308e23bb7512cebeb140ad13"
+  },
+  {
+    "year": 2022,
+    "month": 9,
+    "filename": "NAS100_2022_09.csv",
+    "rows": 29054,
+    "first_ts": "2022-09-01 00:00:00",
+    "last_ts": "2022-09-30 20:14:00",
+    "sha256": "9727e6cae623cf1e53dfae8f3e55dea2988a99d474fcdda2686699014cfe89d4"
+  },
+  {
+    "year": 2022,
+    "month": 10,
+    "filename": "NAS100_2022_10.csv",
+    "rows": 27958,
+    "first_ts": "2022-10-02 22:00:00",
+    "last_ts": "2022-10-31 23:59:00",
+    "sha256": "565cb80c133cd3ce50a3c0c823cebdc2dc624d1037c8d47d34f38d9d349f5f65"
+  },
+  {
+    "year": 2022,
+    "month": 11,
+    "filename": "NAS100_2022_11.csv",
+    "rows": 28925,
+    "first_ts": "2022-11-01 00:00:00",
+    "last_ts": "2022-11-30 23:59:00",
+    "sha256": "4bea289f822f505a2b9f5b17d514e2ddcaecf64e7bb1c8a66d7644d363b614cb"
+  },
+  {
+    "year": 2022,
+    "month": 12,
+    "filename": "NAS100_2022_12.csv",
+    "rows": 27972,
+    "first_ts": "2022-12-01 00:00:00",
+    "last_ts": "2022-12-30 21:13:00",
+    "sha256": "aa287f18c3441ca2196371eaf0123f474b4f9c3bed8dc7f3b1a76ac479ec85be"
+  },
+  {
+    "year": 2023,
+    "month": 1,
+    "filename": "NAS100_2023_01.csv",
+    "rows": 27899,
+    "first_ts": "2023-01-02 23:00:00",
+    "last_ts": "2023-01-31 23:59:00",
+    "sha256": "c71f90b11d5ffc3af23782da5d464449a7ce1c283a609eb8466696bc22f3583c"
+  },
+  {
+    "year": 2023,
+    "month": 2,
+    "filename": "NAS100_2023_02.csv",
+    "rows": 26503,
+    "first_ts": "2023-02-01 00:00:00",
+    "last_ts": "2023-02-28 23:59:00",
+    "sha256": "3ff2b25b843d3b9bfcf0c2078fa0929bcd8ad3d6fb18f1245ab12b9b9382e683"
+  },
+  {
+    "year": 2023,
+    "month": 3,
+    "filename": "NAS100_2023_03.csv",
+    "rows": 30637,
+    "first_ts": "2023-03-01 00:00:00",
+    "last_ts": "2023-03-31 20:14:00",
+    "sha256": "6f7f982af2ed29657709cd411c81a08b46b62db74b070ce19bf10a997157ca86"
+  },
+  {
+    "year": 2023,
+    "month": 4,
+    "filename": "NAS100_2023_04.csv",
+    "rows": 26399,
+    "first_ts": "2023-04-02 22:00:00",
+    "last_ts": "2023-04-30 23:59:00",
+    "sha256": "90f0c53bdc7e43e75c9359351c24db7046f40e1b9c86c546bc3267aadc5b9c45"
+  },
+  {
+    "year": 2023,
+    "month": 5,
+    "filename": "NAS100_2023_05.csv",
+    "rows": 30508,
+    "first_ts": "2023-05-01 00:00:00",
+    "last_ts": "2023-05-31 23:59:00",
+    "sha256": "8a2f1ad5f07f8c2f6a9c71627e3cf8515c3feda683577e9630aa67a12d9830f2"
+  },
+  {
+    "year": 2023,
+    "month": 6,
+    "filename": "NAS100_2023_06.csv",
+    "rows": 29038,
+    "first_ts": "2023-06-01 00:00:00",
+    "last_ts": "2023-06-30 20:14:00",
+    "sha256": "e78281010b6b871b59c04cf84c84f38d10f6a08db3f5964ec5d842b9f7acd7d6"
+  },
+  {
+    "year": 2023,
+    "month": 7,
+    "filename": "NAS100_2023_07.csv",
+    "rows": 26636,
+    "first_ts": "2023-07-02 22:00:00",
+    "last_ts": "2023-07-31 23:59:00",
+    "sha256": "751761084279f5bdf6cdf4c3ce3b35605d455a359a5128fb1bb77e407b08b6b3"
+  },
+  {
+    "year": 2023,
+    "month": 8,
+    "filename": "NAS100_2023_08.csv",
+    "rows": 30691,
+    "first_ts": "2023-08-01 00:00:00",
+    "last_ts": "2023-08-31 23:59:00",
+    "sha256": "7f0f3da067a0b16de970fc40d40036012593eeaf7829014721d57eded6372c1d"
+  },
+  {
+    "year": 2023,
+    "month": 9,
+    "filename": "NAS100_2023_09.csv",
+    "rows": 27635,
+    "first_ts": "2023-09-01 00:00:00",
+    "last_ts": "2023-09-29 20:14:00",
+    "sha256": "6eb97972f86ecc336388384745b5f624e7355ac568ee0845da8f096ca318da2c"
+  },
+  {
+    "year": 2023,
+    "month": 10,
+    "filename": "NAS100_2023_10.csv",
+    "rows": 29489,
+    "first_ts": "2023-10-01 22:00:00",
+    "last_ts": "2023-10-31 23:59:00",
+    "sha256": "2d34a349d0c5fb57e71fe4302cdef2368aee2650dcb30b4a9f2b5131bc161021"
+  },
+  {
+    "year": 2023,
+    "month": 11,
+    "filename": "NAS100_2023_11.csv",
+    "rows": 28804,
+    "first_ts": "2023-11-01 00:00:00",
+    "last_ts": "2023-11-30 23:59:00",
+    "sha256": "438cb8ff5f6d87f68a91a46caf8aed1ba123b234055ec9a0a28233b1e5074d73"
+  },
+  {
+    "year": 2023,
+    "month": 12,
+    "filename": "NAS100_2023_12.csv",
+    "rows": 26638,
+    "first_ts": "2023-12-01 00:00:00",
+    "last_ts": "2023-12-29 21:13:00",
+    "sha256": "1653eb1d8ad852151c0a7966f4783f3e30babca3cffa701b0e023fedc91ae839"
+  },
+  {
+    "year": 2024,
+    "month": 1,
+    "filename": "NAS100_2024_01.csv",
+    "rows": 29235,
+    "first_ts": "2024-01-01 23:00:00",
+    "last_ts": "2024-01-31 23:59:00",
+    "sha256": "227f9b026324e02130d351a94d11af5a794aadaf4f271d3433d96501ede80ef8"
+  },
+  {
+    "year": 2024,
+    "month": 2,
+    "filename": "NAS100_2024_02.csv",
+    "rows": 27840,
+    "first_ts": "2024-02-01 00:00:00",
+    "last_ts": "2024-02-29 23:59:00",
+    "sha256": "77aec168261cc13442d3b8c721918a7b4ac4b6fd8e7813f2ccea29f2bd0207fd"
+  },
+  {
+    "year": 2024,
+    "month": 3,
+    "filename": "NAS100_2024_03.csv",
+    "rows": 26643,
+    "first_ts": "2024-03-01 00:00:00",
+    "last_ts": "2024-03-31 23:59:00",
+    "sha256": "bf1cb6d1c07a6a1a011dc1174ab074f1e537c035ce4f9463d376569dc54aa565"
+  },
+  {
+    "year": 2024,
+    "month": 4,
+    "filename": "NAS100_2024_04.csv",
+    "rows": 29165,
+    "first_ts": "2024-04-01 00:00:00",
+    "last_ts": "2024-04-30 23:59:00",
+    "sha256": "e17d8bcd8651e01515d9c6f9f019cee308ce82c3af1523e0013dc274ce2f0282"
+  },
+  {
+    "year": 2024,
+    "month": 5,
+    "filename": "NAS100_2024_05.csv",
+    "rows": 30227,
+    "first_ts": "2024-05-01 00:00:00",
+    "last_ts": "2024-05-31 20:14:00",
+    "sha256": "8945418597ba4a9639c6698a72d4d55b1ae9199175a1acbcee38baf774e4074d"
+  },
+  {
+    "year": 2024,
+    "month": 6,
+    "filename": "NAS100_2024_06.csv",
+    "rows": 26478,
+    "first_ts": "2024-06-02 22:07:00",
+    "last_ts": "2024-06-30 23:59:00",
+    "sha256": "f85309c187088ccdc93b36060338d401a6888247968e86ee03815b388c05da89"
+  },
+  {
+    "year": 2024,
+    "month": 7,
+    "filename": "NAS100_2024_07.csv",
+    "rows": 29934,
+    "first_ts": "2024-07-01 00:00:00",
+    "last_ts": "2024-07-31 23:59:00",
+    "sha256": "fee5f40aa96f10d0f1db81726e4ebdd36e32a2f892cad9365ee1debe26c82b97"
+  },
+  {
+    "year": 2024,
+    "month": 8,
+    "filename": "NAS100_2024_08.csv",
+    "rows": 29072,
+    "first_ts": "2024-08-01 00:00:00",
+    "last_ts": "2024-08-30 20:14:00",
+    "sha256": "014b9dcc7eb3dc944907ba5d79c68de0602e1e4284e89687203911559c809859"
+  },
+  {
+    "year": 2024,
+    "month": 9,
+    "filename": "NAS100_2024_09.csv",
+    "rows": 27811,
+    "first_ts": "2024-09-01 22:06:00",
+    "last_ts": "2024-09-30 23:59:00",
+    "sha256": "13b423c1da0954870f680cd77490ba51d59a0a2dab81b251ec9f3f733d7af4e8"
+  },
+  {
+    "year": 2024,
+    "month": 10,
+    "filename": "NAS100_2024_10.csv",
+    "rows": 30502,
+    "first_ts": "2024-10-01 00:00:00",
+    "last_ts": "2024-10-31 23:59:00",
+    "sha256": "499ce40cc70e78adb784f01db0b542a137314f7b147887b19515dd2d16c7d4e6"
+  },
+  {
+    "year": 2024,
+    "month": 11,
+    "filename": "NAS100_2024_11.csv",
+    "rows": 27530,
+    "first_ts": "2024-11-01 00:00:00",
+    "last_ts": "2024-11-29 18:13:00",
+    "sha256": "1e79f4c38b562c8cb0367b3ceef9088ba3b77902b399e9ebcdff284186815777"
+  },
+  {
+    "year": 2024,
+    "month": 12,
+    "filename": "NAS100_2024_12.csv",
+    "rows": 27777,
+    "first_ts": "2024-12-01 23:00:00",
+    "last_ts": "2024-12-31 21:13:00",
+    "sha256": "083dfe2c4fc6fb6f92bc341a7b842d2351a76ccae10c7073db797e16e8deee17"
+  },
+  {
+    "year": 2025,
+    "month": 1,
+    "filename": "NAS100_2025_01.csv",
+    "rows": 28676,
+    "first_ts": "2025-01-01 23:00:00",
+    "last_ts": "2025-01-31 21:14:00",
+    "sha256": "b6486089708a94a8a54904429d9e34affb75a8f7187ec9e47ac45dc354a8466b"
+  },
+  {
+    "year": 2025,
+    "month": 2,
+    "filename": "NAS100_2025_02.csv",
+    "rows": 26500,
+    "first_ts": "2025-02-02 23:00:00",
+    "last_ts": "2025-02-28 21:14:00",
+    "sha256": "9e86f41b70180e863336147d2b2b1bfa4798901282f8236ea9d1dbb2720a6ce3"
+  },
+  {
+    "year": 2025,
+    "month": 3,
+    "filename": "NAS100_2025_03.csv",
+    "rows": 28048,
+    "first_ts": "2025-03-02 23:00:00",
+    "last_ts": "2025-03-31 23:59:00",
+    "sha256": "54e6ac38c2aa72850c2fd1cd5e4cc816942e96d7cd0934a7b520615637204bd6"
+  },
+  {
+    "year": 2025,
+    "month": 4,
+    "filename": "NAS100_2025_04.csv",
+    "rows": 27927,
+    "first_ts": "2025-04-01 00:00:00",
+    "last_ts": "2025-04-30 23:59:00",
+    "sha256": "ba5bbb27ed4999a4932d3e4fa24d7b7524fe768ad24bcd1c15f66e6a5cbcbb04"
+  },
+  {
+    "year": 2025,
+    "month": 5,
+    "filename": "NAS100_2025_05.csv",
+    "rows": 28879,
+    "first_ts": "2025-05-01 00:00:00",
+    "last_ts": "2025-05-30 20:14:00",
+    "sha256": "25e2a203c2f588d28bf3b84c86dd1d2fe53da2e57a0ca8eab3251037c7ddb797"
+  },
+  {
+    "year": 2025,
+    "month": 6,
+    "filename": "NAS100_2025_06.csv",
+    "rows": 27830,
+    "first_ts": "2025-06-01 22:06:00",
+    "last_ts": "2025-06-30 23:59:00",
+    "sha256": "e126e8ad0b9e76e021abaca03aa0ab4e3d4d1b4e3a5222fb1c979b4dc8dced58"
+  },
+  {
+    "year": 2025,
+    "month": 7,
+    "filename": "NAS100_2025_07.csv",
+    "rows": 30175,
+    "first_ts": "2025-07-01 00:00:00",
+    "last_ts": "2025-07-31 23:59:00",
+    "sha256": "500dac500cc31abf1a068353dd10a8d22e6e9adf31cfa972f304638cfeb89b91"
+  },
+  {
+    "year": 2025,
+    "month": 8,
+    "filename": "NAS100_2025_08.csv",
+    "rows": 27913,
+    "first_ts": "2025-08-01 00:00:00",
+    "last_ts": "2025-08-31 23:59:00",
+    "sha256": "315490fe9b015fca9f623cae18b084afe79d32a631a6a1d342e2138e8e2d6ad1"
+  },
+  {
+    "year": 2025,
+    "month": 9,
+    "filename": "NAS100_2025_09.csv",
+    "rows": 29161,
+    "first_ts": "2025-09-01 00:00:00",
+    "last_ts": "2025-09-30 23:59:00",
+    "sha256": "11c73d7c26075ee65ffa52587c636063245e2dae12d99758636b597be2affbee"
+  },
+  {
+    "year": 2025,
+    "month": 10,
+    "filename": "NAS100_2025_10.csv",
+    "rows": 30583,
+    "first_ts": "2025-10-01 00:00:00",
+    "last_ts": "2025-10-31 20:14:00",
+    "sha256": "d638f8e49210f299e6ae21df53f5e6c70ba25acca3c4f2abc1070295b6c0d015"
+  },
+  {
+    "year": 2025,
+    "month": 11,
+    "filename": "NAS100_2025_11.csv",
+    "rows": 25737,
+    "first_ts": "2025-11-02 23:00:00",
+    "last_ts": "2025-11-30 23:59:00",
+    "sha256": "1fd471c37bdedb31eb5c08e4264d59988dca3c2487cba3ee2b9ea0880b942105"
+  },
+  {
+    "year": 2025,
+    "month": 12,
+    "filename": "NAS100_2025_12.csv",
+    "rows": 29125,
+    "first_ts": "2025-12-01 00:00:00",
+    "last_ts": "2025-12-31 21:13:00",
+    "sha256": "f0f544ff7df163f1c9596654a3bf8bff2c2b306fa50992ff71c76c0927b5a914"
+  }
+]

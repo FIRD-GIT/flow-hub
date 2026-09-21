@@ -15,7 +15,7 @@ global:
   daily_loss_cap_pct: 1.0
   weekly_loss_cap_pct: 3.0
   kill_switch_drawdown_pct: 10.0
-  cost_multipliers_to_run: [1.0, 1.5, 2.0]
+  cost_multipliers_to_run: [1.0, 1.5, 2.0, 3.0]
   slippage:
     entry_spread_frac: 0.5
     stop_spread_frac: 1.0

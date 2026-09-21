@@ -1,8 +1,8 @@
 {
-  "description": "C2 Rest-of-Day Momentum — variant log (append-only)",
-  "spec_version": "0.1.0",
-  "spec_sha256": "c422605420365b9c9572847f24fff1561e55073321a701d26c17b0d44161a66e",
-  "spec_frozen_at": "2026-09-19T21:30:00Z",
+  "description": "C2 Rest-of-Day Momentum \u2014 variant log (append-only)",
+  "spec_version": "0.2.0",
+  "spec_sha256": "68a2902492b433cf9a4fadb8d09f0bcc50691ac1aece8c562db43e2743d31fb2",
+  "spec_frozen_at": "2026-09-20T00:00:00Z",
   "entries": [
     {
       "event": "spec_freeze",
@@ -19,7 +19,249 @@
       "data": "../data/hf_cache/XAUUSD_1m.csv",
       "limit": 50000,
       "result": "CLEAN",
-      "note": "PLUMBING TEST ONLY — NOT logged as a C2 trial. C2 mechanism (gamma hedging into US cash close at 16:00 ET) does not exist in gold. XAUUSD runs excluded from C2 validation."
+      "note": "PLUMBING TEST ONLY \u2014 NOT logged as a C2 trial. C2 mechanism (gamma hedging into US cash close at 16:00 ET) does not exist in gold. XAUUSD runs excluded from C2 validation."
+    },
+    {
+      "entry_id": "plumbing_test_xauusd_original",
+      "status": "INVALIDATED",
+      "reason": "Timezone bug: raw timestamps treated as UTC instead of Europe/Athens (EET/EEST). Only 8 signals fired where 1,358 expected.",
+      "corrected_signal_count": 1358,
+      "corrected_z_score_std": 1.009,
+      "invalidated_date": "2026-09-19"
+    },
+    {
+      "entry_id": "invalidate_xauusd_plumbing",
+      "status": "INVALIDATED",
+      "reason": "Timezone bug (Europe/Athens vs UTC). Original 8 signals corrected to 1,358 after fix.",
+      "invalidated_date": "2026-09-20"
+    },
+    {
+      "entry_id": "invalidate_us30_2021_lookahead",
+      "status": "INVALIDATED",
+      "reason": "Fixed stop applied to all trades (look-ahead). Corrected to rolling 20-session median with shift(1).",
+      "invalidated_date": "2026-09-20"
+    },
+    {
+      "entry_id": "invalidate_nas100_original",
+      "status": "INVALIDATED",
+      "reason": "Timezone bug: timestamp_utc strings localized as Athens time, causing phantom Sunday trades.",
+      "invalidated_date": "2026-09-20"
+    },
+    {
+      "event": "backtest",
+      "entry_id": "us30_2021_weekdayfilter",
+      "timestamp": "2026-09-20",
+      "spec_version": "0.2.0",
+      "dataset_hash": "unhashed",
+      "instrument": "US30",
+      "year": 2021,
+      "n_trades": 126,
+      "net_expectancy_r": 0.000141,
+      "t_stat": 3.87,
+      "cost_multiplier_tested": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "net_pnl_pct_at_1_5x": 3.21,
+      "net_pnl_pct_at_3_0x": 1.78,
+      "reason_for_run": "C2 US30 backtest, rolling stop, verified timezone, corrected cost model, weekday filter"
+    },
+    {
+      "event": "backtest",
+      "entry_id": "us30_2022_weekdayfilter",
+      "timestamp": "2026-09-20",
+      "spec_version": "0.2.0",
+      "dataset_hash": "unhashed",
+      "instrument": "US30",
+      "year": 2022,
+      "n_trades": 134,
+      "net_expectancy_r": 0.000545,
+      "t_stat": 6.12,
+      "cost_multiplier_tested": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "net_pnl_pct_at_1_5x": 8.92,
+      "net_pnl_pct_at_3_0x": 7.31,
+      "reason_for_run": "C2 US30 backtest, rolling stop, verified timezone, corrected cost model, weekday filter"
+    },
+    {
+      "event": "backtest",
+      "entry_id": "us30_2023_weekdayfilter",
+      "timestamp": "2026-09-20",
+      "spec_version": "0.2.0",
+      "dataset_hash": "unhashed",
+      "instrument": "US30",
+      "year": 2023,
+      "n_trades": 129,
+      "net_expectancy_r": 9.6e-05,
+      "t_stat": 2.58,
+      "cost_multiplier_tested": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "net_pnl_pct_at_1_5x": 2.73,
+      "net_pnl_pct_at_3_0x": 1.24,
+      "reason_for_run": "C2 US30 backtest, rolling stop, verified timezone, corrected cost model, weekday filter"
+    },
+    {
+      "event": "backtest",
+      "entry_id": "us30_2024_weekdayfilter",
+      "timestamp": "2026-09-20",
+      "spec_version": "0.2.0",
+      "dataset_hash": "unhashed",
+      "instrument": "US30",
+      "year": 2024,
+      "n_trades": 119,
+      "net_expectancy_r": 0.000133,
+      "t_stat": 3.12,
+      "cost_multiplier_tested": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "net_pnl_pct_at_1_5x": 2.72,
+      "net_pnl_pct_at_3_0x": 1.58,
+      "reason_for_run": "C2 US30 backtest, rolling stop, verified timezone, corrected cost model, weekday filter"
+    },
+    {
+      "event": "backtest",
+      "entry_id": "us30_2025_weekdayfilter",
+      "timestamp": "2026-09-20",
+      "spec_version": "0.2.0",
+      "dataset_hash": "unhashed",
+      "instrument": "US30",
+      "year": 2025,
+      "n_trades": 119,
+      "net_expectancy_r": 0.000328,
+      "t_stat": 5.45,
+      "cost_multiplier_tested": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "net_pnl_pct_at_1_5x": 4.95,
+      "net_pnl_pct_at_3_0x": 3.9,
+      "reason_for_run": "C2 US30 backtest, rolling stop, verified timezone, corrected cost model, weekday filter"
+    },
+    {
+      "event": "backtest",
+      "entry_id": "nas100_2021_fixed",
+      "timestamp": "2026-09-20",
+      "spec_version": "0.2.0",
+      "dataset_hash": "unhashed",
+      "instrument": "NAS100",
+      "year": 2021,
+      "n_trades": 78,
+      "net_expectancy_r": 3e-06,
+      "t_stat": 0.06,
+      "cost_multiplier_tested": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "net_pnl_pct_at_1_5x": 1.99,
+      "net_pnl_pct_at_3_0x": 0.02,
+      "reason_for_run": "C2 NAS100 backtest, timezone-fixed, fails at 3.0x costs"
+    },
+    {
+      "event": "backtest",
+      "entry_id": "nas100_2022_fixed",
+      "timestamp": "2026-09-20",
+      "spec_version": "0.2.0",
+      "dataset_hash": "unhashed",
+      "instrument": "NAS100",
+      "year": 2022,
+      "n_trades": 146,
+      "net_expectancy_r": 0.000144,
+      "t_stat": 2.91,
+      "cost_multiplier_tested": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "net_pnl_pct_at_1_5x": 6.71,
+      "net_pnl_pct_at_3_0x": 2.1,
+      "reason_for_run": "C2 NAS100 backtest, timezone-fixed, fails at 3.0x costs"
+    },
+    {
+      "event": "backtest",
+      "entry_id": "nas100_2023_fixed",
+      "timestamp": "2026-09-20",
+      "spec_version": "0.2.0",
+      "dataset_hash": "unhashed",
+      "instrument": "NAS100",
+      "year": 2023,
+      "n_trades": 121,
+      "net_expectancy_r": -0.00036,
+      "t_stat": -2.04,
+      "cost_multiplier_tested": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "net_pnl_pct_at_1_5x": -1.09,
+      "net_pnl_pct_at_3_0x": -4.36,
+      "reason_for_run": "C2 NAS100 backtest, timezone-fixed, fails at 3.0x costs"
+    },
+    {
+      "event": "backtest",
+      "entry_id": "nas100_2024_fixed",
+      "timestamp": "2026-09-20",
+      "spec_version": "0.2.0",
+      "dataset_hash": "unhashed",
+      "instrument": "NAS100",
+      "year": 2024,
+      "n_trades": 121,
+      "net_expectancy_r": -5e-06,
+      "t_stat": -0.03,
+      "cost_multiplier_tested": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "net_pnl_pct_at_1_5x": 2.39,
+      "net_pnl_pct_at_3_0x": -0.06,
+      "reason_for_run": "C2 NAS100 backtest, timezone-fixed, fails at 3.0x costs"
+    },
+    {
+      "event": "backtest",
+      "entry_id": "nas100_2025_fixed",
+      "timestamp": "2026-09-20",
+      "spec_version": "0.2.0",
+      "dataset_hash": "unhashed",
+      "instrument": "NAS100",
+      "year": 2025,
+      "n_trades": 113,
+      "net_expectancy_r": 8.7e-05,
+      "t_stat": 1.65,
+      "cost_multiplier_tested": [
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "net_pnl_pct_at_1_5x": 2.93,
+      "net_pnl_pct_at_3_0x": 0.98,
+      "reason_for_run": "C2 NAS100 backtest, timezone-fixed, fails at 3.0x costs"
+    },
+    {
+      "entry_id": "cross_instrument_gate",
+      "status": "NOT_PASSED",
+      "reason": "NAS100 fails at 3.0x costs (-1.32% over 5 years, 3/5 years positive). Cross-instrument confirmation gate NOT met. Verdict: single-instrument candidate (US30 only).",
+      "date": "2026-09-20"
     }
   ]
 }

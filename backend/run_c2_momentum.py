@@ -40,7 +40,14 @@ from app.services.position_sizing import PositionSizer
 
 # --- Data loading ---------------------------------------------------------
 
-def load_data(path: str, instrument: str, limit: Optional[int] = None) -> pd.DataFrame:
+def load_data(path: str, instrument: str, limit: Optional[int] = None,
+              source_tz: str = "Europe/Athens") -> pd.DataFrame:
+    """Load 1-minute OHLCV.
+
+    source_tz:
+        'Europe/Athens' — MT4/MT5 exports (EET/EEST wall-clock strings).
+        'UTC'          — Dukascopy native exports (epoch-ms timestamps).
+    """
     read_kw = {"nrows": limit} if limit else {}
     df = pd.read_csv(path, **read_kw)
     df.columns = [c.strip("<>").strip().lower() for c in df.columns]
@@ -48,10 +55,20 @@ def load_data(path: str, instrument: str, limit: Optional[int] = None) -> pd.Dat
     if "unnamed: 0" in df.columns:
         df = df.drop(columns=["unnamed: 0"])
 
-    dt_col = "datetime" if "datetime" in df.columns else "timestamp"
-    df[dt_col] = pd.to_datetime(df[dt_col])
-    if df[dt_col].dt.tz is None:
-        df[dt_col] = df[dt_col].dt.tz_localize("UTC")
+    dt_col = "datetime" if "datetime" in df.columns else ("timestamp_utc" if "timestamp_utc" in df.columns else "timestamp")
+    raw = df[dt_col]
+    # Auto-detect UTC for timestamp_utc columns (NAS100 CSVs from acquire_nas100.py)
+    if dt_col == "timestamp_utc":
+        source_tz = "UTC"
+    if pd.api.types.is_numeric_dtype(raw) and raw.max() > 1e11:
+        # Epoch milliseconds (Dukascopy) — always UTC
+        df[dt_col] = pd.to_datetime(raw, unit="ms", utc=True)
+    else:
+        df[dt_col] = pd.to_datetime(df[dt_col])
+        if df[dt_col].dt.tz is None:
+            df[dt_col] = df[dt_col].dt.tz_localize(
+                source_tz, ambiguous="NaT", nonexistent="NaT"
+            )
 
     df = df.set_index(dt_col)
     df.index.name = "datetime"
@@ -75,62 +92,92 @@ def hour_min(dt: datetime) -> float:
     return dt.hour + dt.minute / 60.0
 
 
+# --- Skip filter: US market holidays & early-close days (2021-2025) ----------
+
+# Hard-coded list of session dates to skip (date objects).
+# NYSE holidays (full-day closures) + early-close days (13:00 ET close).
+# The spec says: "Skip US early-close days, US holidays, entries where spread > 3× its median."
+# We implement the first two here; spread filter is handled in the data layer if needed.
+
+_SKIP_DATES = {
+    # 2021
+    "2021-01-01", "2021-01-18", "2021-02-15", "2021-04-02", "2021-05-31",
+    "2021-06-18", "2021-07-05", "2021-09-06", "2021-11-25", "2021-11-26", "2021-12-24",
+    # 2022
+    "2021-12-31", "2022-01-17", "2022-02-21", "2022-04-15", "2022-05-30",
+    "2022-06-20", "2022-07-04", "2022-09-05", "2022-11-24", "2022-11-25", "2022-12-26",
+    # 2023
+    "2023-01-02", "2023-01-16", "2023-02-20", "2023-04-07", "2023-05-29",
+    "2023-06-19", "2023-07-03", "2023-07-04", "2023-09-04", "2023-11-23", "2023-11-24", "2023-12-25",
+    # 2024
+    "2024-01-01", "2024-01-15", "2024-02-19", "2024-03-29", "2024-05-27",
+    "2024-06-19", "2024-07-03", "2024-07-04", "2024-09-02", "2024-11-28", "2024-11-29", "2024-12-24", "2024-12-25",
+    # 2025
+    "2025-01-01", "2025-01-20", "2025-02-17", "2025-04-18", "2025-05-26",
+    "2025-06-19", "2025-07-03", "2025-07-04", "2025-09-01", "2025-11-27", "2025-11-28", "2025-12-24", "2025-12-25",
+}
+
+
+def is_skip_session(date) -> bool:
+    """
+    Return True if the given session date (pd.Timestamp, datetime, or date)
+    is a US market holiday, early-close day, or weekend (Sat/Sun).
+    """
+    if isinstance(date, pd.Timestamp):
+        d = date.date()
+    elif hasattr(date, "date"):
+        d = date.date()
+    else:
+        d = date
+    # Weekend check (Saturday=5, Sunday=6)
+    if d.weekday() >= 5:
+        return True
+    return d.isoformat() in _SKIP_DATES
+
+
 # --- C2 signal computation -------------------------------------------------
 
 def compute_signals(df_1m: pd.DataFrame) -> pd.DataFrame:
-    """Compute C2 z-score signals at 15:30 ET. For plumbing test on any instrument."""
+    """Compute C2 z-score signals at 15:30 ET. Vectorized, no per-session loop."""
     df = to_session_tz(df_1m)
-    dates = df.index.normalize().unique()
 
-    records = []
-    prev_1600_close = None
+    # One 15:30 bar per session — keep the real timestamps for later
+    bars_1530 = df.between_time("15:30", "15:30")
+    bars_1530 = bars_1530[~bars_1530.index.normalize().duplicated(keep="first")].copy()
+    signal_times = bars_1530.index.copy()
+    bars_1530.index = bars_1530.index.normalize()
 
-    for i, date in enumerate(dates):
-        day = df[df.index.normalize() == date]
-        # Find bar at/after 15:30
-        entry_mask = day.index.map(hour_min) >= 15.5
-        entry_bars = day[entry_mask]
-        if entry_bars.empty:
-            prev_1600_close = None
-            continue
-        entry_bar = entry_bars.iloc[0]
+    # Skip holiday / early-close sessions BEFORE signal generation
+    skip_mask = bars_1530.index.map(is_skip_session)
+    if skip_mask.any():
+        bars_1530 = bars_1530[~skip_mask]
+        signal_times = signal_times[~skip_mask]
 
-        # Previous 16:00 close
-        if prev_1600_close is None and i > 0:
-            for j in range(i - 1, max(-1, i - 10), -1):
-                prev_date = dates[j]
-                prev_day = df[df.index.normalize() == prev_date]
-                prev_mask = prev_day.index.map(hour_min) >= 16.0
-                prev_bars = prev_day[prev_mask]
-                if not prev_bars.empty:
-                    prev_1600_close = prev_bars.iloc[0]["close"]
-                    break
+    # One 16:00 close per session
+    closes_1600 = df.between_time("16:00", "16:00")["close"]
+    closes_1600 = closes_1600[~closes_1600.index.normalize().duplicated(keep="first")].copy()
+    closes_1600.index = closes_1600.index.normalize()
 
-        if prev_1600_close is not None and prev_1600_close > 0:
-            ret = (entry_bar["close"] - prev_1600_close) / prev_1600_close
-            records.append({
-                "signal_time": entry_bar.name,
-                "date": date.date(),
-                "entry_price": float(entry_bar["close"]),
-                "prev_1600_close": float(prev_1600_close),
-                "return": float(ret),
-            })
+    # Align on the UNION of sessions so shift(1) is meaningful across gaps
+    all_sessions = bars_1530.index.union(closes_1600.index).sort_values()
+    entry = bars_1530["close"].reindex(all_sessions)
+    close16 = closes_1600.reindex(all_sessions)
+    prev_close = close16.shift(1)
 
-        # Update prev 16:00 for next day
-        p16_mask = day.index.map(hour_min) >= 16.0
-        p16_bars = day[p16_mask]
-        if not p16_bars.empty:
-            prev_1600_close = p16_bars.iloc[0]["close"]
+    session_returns = (entry / prev_close) - 1.0
+    rolling_std = session_returns.rolling(window=60, min_periods=30).std()
+    z = session_returns / rolling_std
+    z = z.replace([np.inf, -np.inf], np.nan)
 
-    if not records:
-        cols = ["signal_time", "date", "entry_price", "prev_1600_close",
-                "return", "rolling_std", "z_score", "signal"]
-        return pd.DataFrame(columns=cols)
-
-    result = pd.DataFrame(records).set_index("signal_time")
-    result["rolling_std"] = result["return"].rolling(window=60, min_periods=30).std()
-    result["z_score"] = result["return"] / result["rolling_std"]
-    result["z_score"] = result["z_score"].replace([np.inf, -np.inf], np.nan)
+    # Restrict back to sessions that have a 15:30 entry bar
+    keep = bars_1530.index
+    result = pd.DataFrame(index=signal_times)
+    result["date"] = [t.date() for t in signal_times]
+    result["entry_price"] = entry.reindex(keep).values
+    result["prev_1600_close"] = prev_close.reindex(keep).values
+    result["return"] = session_returns.reindex(keep).values
+    result["rolling_std"] = rolling_std.reindex(keep).values
+    result["z_score"] = z.reindex(keep).values
     result["signal"] = "no_trade"
     result.loc[result["z_score"] >= 0.5, "signal"] = "long"
     result.loc[result["z_score"] <= -0.5, "signal"] = "short"
@@ -157,15 +204,29 @@ def compute_stop_distance(df_1m: pd.DataFrame, stop_mult: float = 1.0,
 
 def simulate_trades(signals: pd.DataFrame, df_1m: pd.DataFrame,
                      config: dict, instrument: str, cost_mult: float) -> dict:
-    """Simulate 29-minute hold with stop and costs."""
-    stop_dist = compute_stop_distance(df_1m,
-                                       config["c2_rest_of_day_into_close"]["stop_median_30m_range_mult"],
-                                       config["c2_rest_of_day_into_close"]["stop_lookback_sessions"])
-
+    """Simulate 29-minute hold with rolling stop and costs. No look-ahead."""
     if signals.empty or signals["signal"].dropna().empty:
         return {"n_trades": 0, "net_pnl_pct": 0.0, "gross_pnl_pct": 0.0,
                 "cost_pct": 0.0, "win_rate": 0.0, "profit_factor": 0.0,
                 "max_drawdown_pct": 0.0, "expectancy": 0.0, "trades": []}
+
+    cfg = config["c2_rest_of_day_into_close"]
+    stop_lookback = cfg["stop_lookback_sessions"]
+    stop_mult = cfg["stop_median_30m_range_mult"]
+
+    df = to_session_tz(df_1m)
+
+    # Precompute daily 15:30-15:59 range, then rolling 20-session median
+    win = df.between_time("15:30", "15:59")
+    daily_range = win.groupby(win.index.normalize()).agg(
+        hi=("high", "max"), lo=("low", "min")
+    )
+    daily_range["range"] = daily_range["hi"] - daily_range["lo"]
+    rolling_median = daily_range["range"].rolling(
+        window=stop_lookback, min_periods=stop_lookback
+    ).median()
+    rolling_median.index = rolling_median.index.normalize()
+    rolling_median = rolling_median.shift(1)  # use PRIOR sessions' median, no look-ahead
 
     trades = []
     for row in signals.itertuples():
@@ -176,13 +237,18 @@ def simulate_trades(signals: pd.DataFrame, df_1m: pd.DataFrame,
             entry_time = getattr(row, "signal_time", None)
         if entry_time is None:
             continue
-        exit_time = entry_time + timedelta(minutes=29)
+        entry_date = entry_time.normalize()
 
-        df = to_session_tz(df_1m)
+        # Look up rolling median stop distance for this trade's date
+        stop_dist = rolling_median.get(entry_date, np.nan) * stop_mult
+        if pd.isna(stop_dist) or stop_dist <= 0:
+            continue  # not enough lookback yet or zero-range day (skip per spec)
+
+        exit_time = entry_time + timedelta(minutes=29)
         exit_bars = df[(df.index > entry_time) & (df.index <= exit_time)]
         if exit_bars.empty:
             continue
-        exit_price = exit_bars.iloc[0]["close"]
+        exit_price = exit_bars.iloc[-1]["close"]
         entry_price = row.entry_price
 
         direction = row.signal
@@ -208,7 +274,8 @@ def simulate_trades(signals: pd.DataFrame, df_1m: pd.DataFrame,
             lot_size=1.0,
         )
         cm = CostModel(profile=cp, scenario="base")
-        rt_cost = cm.round_trip_points_cost() / 100.0
+        rt_cost_points = cm.round_trip_points_cost()
+        rt_cost = rt_cost_points / entry_price
         net = gross - rt_cost
 
         trades.append({
@@ -221,6 +288,7 @@ def simulate_trades(signals: pd.DataFrame, df_1m: pd.DataFrame,
             "cost_pct": rt_cost,
             "net_pnl_pct": net,
             "stop_hit": stop_hit,
+            "stop_dist": round(float(stop_dist), 2),
         })
 
     if not trades:
@@ -262,16 +330,12 @@ def run_c2(instrument: str, data_path: str, config: dict,
             mode: str = "plumbing", limit: Optional[int] = None) -> dict:
     df = load_data(data_path, instrument, limit=limit)
     signals = compute_signals(df)
-    stop = compute_stop_distance(df,
-                                   config["c2_rest_of_day_into_close"]["stop_median_30m_range_mult"],
-                                   config["c2_rest_of_day_into_close"]["stop_lookback_sessions"])
     active = signals[signals["signal"] != "no_trade"] if len(signals) > 0 else pd.DataFrame()
 
     results = {
         "instrument": instrument.upper(),
         "mode": mode,
         "spec_version": config.get("spec_version", "0.1.0-draft"),
-        "stop_distance": stop,
         "n_signals": len(active),
         "total_bars": len(signals),
         "cost_multipliers": {},

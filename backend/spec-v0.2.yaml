@@ -1,0 +1,49 @@
+spec_version: "0.2.0"
+drafted: "2026-09-20"
+supersedes: "0.1.0"
+
+changes_from_v0_1:
+  timezone_handling: "MT4 EET/EEST for XAUUSD; UTC for Dukascopy epoch-ms; UTC auto-detected for timestamp_utc columns"
+  stop_calculation: "rolling 20-session median of 15:30-15:59 range, shift(1), no look-ahead"
+  cost_model: "points / entry_price (fractional return), not points / 100"
+  skip_filters: "NYSE holidays + early closes + Saturday/Sunday (2021-2025)"
+  exit_bar: "iloc[-1] (15:59 close)"
+  dt_col_detection: "datetime | timestamp_utc | timestamp"
+
+global:
+  session_tz: "America/New_York"
+  storage_tz: "UTC"
+  cost_multipliers_to_run: [1.0, 1.5, 2.0, 3.0]
+
+c2_rest_of_day_into_close:
+  entry_time_et: "15:30"
+  exit_time_et: "15:59"
+  z_lookback_sessions: 60
+  z_threshold: 0.5
+  stop_lookback_sessions: 20
+  stop_median_30m_range_mult: 1.0
+  risk_per_trade_pct: 0.25
+
+instrument_scope:
+  primary: "US30"
+  secondary: "NAS100"
+  exploratory: "XAUUSD"
+
+results_summary:
+  us30_2021_2025:
+    n_trades: 627
+    net_at_1_5x_pct: 22.53
+    net_at_3_0x_pct: 15.81
+    years_positive_at_3_0x: 5
+    max_year_dd_pct: 1.65
+    weekend_contamination: 0
+    status: "PASS"
+  nas100_2021_2025:
+    n_trades: 579
+    net_at_1_5x_pct: 12.94
+    net_at_3_0x_pct: -1.32
+    years_positive_at_3_0x: 3
+    status: "FAIL (cost-fragile)"
+
+cross_instrument_gate: "NOT_PASSED"
+verdict: "single-instrument candidate — US30 only"

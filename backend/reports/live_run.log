@@ -1,0 +1,12 @@
+2026-09-21 03:40:44,040 [INFO] setting up API-client for environment practice
+2026-09-21 03:40:44,041 [INFO] STARTUP: account=101-004-39315831-001 instrument=US30_USD dry_run=False et_now=2026-09-20 22:40:44.041329-04:00
+2026-09-21 04:40:44,674 [INFO] heartbeat
+2026-09-21 05:40:45,520 [INFO] heartbeat
+2026-09-21 06:40:46,533 [INFO] heartbeat
+2026-09-21 07:40:46,760 [INFO] heartbeat
+2026-09-21 08:40:46,992 [INFO] heartbeat
+2026-09-21 09:40:47,516 [INFO] heartbeat
+2026-09-21 10:40:47,725 [INFO] heartbeat
+2026-09-21 11:40:48,178 [INFO] heartbeat
+2026-09-21 12:40:48,587 [INFO] heartbeat
+2026-09-21 13:40:49,069 [INFO] heartbeat
