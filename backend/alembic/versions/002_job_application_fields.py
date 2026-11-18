@@ -13,16 +13,18 @@ depends_on = None
 
 
 def upgrade():
-    op.alter_column("jobs", "date_applied", existing_type=sa.DateTime(), nullable=True)
-    op.add_column("jobs", sa.Column("job_url", sa.String(500), nullable=True))
-    op.add_column("jobs", sa.Column("deadline", sa.DateTime(), nullable=True))
-    op.add_column("jobs", sa.Column("next_action_at", sa.DateTime(), nullable=True))
+    with op.batch_alter_table("jobs") as batch_op:
+        batch_op.alter_column("date_applied", existing_type=sa.DateTime(), nullable=True)
+        batch_op.add_column(sa.Column("job_url", sa.String(500), nullable=True))
+        batch_op.add_column(sa.Column("deadline", sa.DateTime(), nullable=True))
+        batch_op.add_column(sa.Column("next_action_at", sa.DateTime(), nullable=True))
     op.execute("UPDATE jobs SET status = 'saved' WHERE status = 'active'")
     op.execute("UPDATE jobs SET status = 'applied' WHERE status = 'pending'")
 
 
 def downgrade():
-    op.drop_column("jobs", "next_action_at")
-    op.drop_column("jobs", "deadline")
-    op.drop_column("jobs", "job_url")
-    op.alter_column("jobs", "date_applied", existing_type=sa.DateTime(), nullable=False)
+    with op.batch_alter_table("jobs") as batch_op:
+        batch_op.drop_column("next_action_at")
+        batch_op.drop_column("deadline")
+        batch_op.drop_column("job_url")
+        batch_op.alter_column("date_applied", existing_type=sa.DateTime(), nullable=False)

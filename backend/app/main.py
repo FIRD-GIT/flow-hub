@@ -7,8 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
-from app.database import engine, Base
-from app.routers import jobs, trading, health, agents, flow, portfolio, discovery, email_updates
+from app.database import engine, initialize_schema
+from app.routers import jobs, trading, health, agents, flow, portfolio, discovery, email_updates, clipping, analysis
 from app.tasks.scheduler import start_scheduler, stop_scheduler
 
 logging.basicConfig(level=logging.INFO)
@@ -16,7 +16,7 @@ logging.basicConfig(level=logging.INFO)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    initialize_schema()
     start_scheduler()
     yield
     stop_scheduler()
@@ -51,6 +51,8 @@ app.include_router(flow.router, prefix="/api/flow", tags=["flow"])
 app.include_router(portfolio.router, prefix="/api/portfolio", tags=["portfolio"])
 app.include_router(discovery.router, prefix="/api/discovery", tags=["discovery"])
 app.include_router(email_updates.router, prefix="/api/email-updates", tags=["email-updates"])
+app.include_router(clipping.router, prefix="/api/clipping", tags=["clipping"])
+app.include_router(analysis.router, prefix="/api/clipping", tags=["clipping-analysis"])
 
 # Tracker UI — served by the same FastAPI process (no separate backend).
 # Static files live at backend/app/static/applications/.
@@ -86,5 +88,6 @@ async def api_root():
             "portfolio": "/api/portfolio",
             "discovery": "/api/discovery",
             "email_updates": "/api/email-updates",
+            "clipping": "/api/clipping",
         },
     }

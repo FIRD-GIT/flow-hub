@@ -1,8 +1,34 @@
+from pathlib import Path
+from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+# Point env file at project root (not relative to CWD)
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+_ENV_FILE = str(_PROJECT_ROOT / ".env")
 
 
 class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql://flowhub:flowhub_password@localhost:5432/flowhub"
+    DATABASE_SCHEMA_MODE: Literal["migrate", "create_all", "none"] = "migrate"
+    CLIPPING_WHISPER_MODEL: str = "tiny.en"
+    CLIPPING_WHISPER_DEVICE: str = "cpu"
+    CLIPPING_WHISPER_COMPUTE_TYPE: str = "int8"
+    CLIPPING_MODEL_DIR: str = ""
+    CLIPPING_MAX_ASSET_BYTES: int = 2_000_000_000
+    CLIPPING_VISUAL_SAMPLE_INTERVAL_MS: int = 1000
+    CLIPPING_OUTPUT_DIR: str = "/tmp/flowhub-renders"
+    CLIPPING_PROVIDER: str = "local"
+    CLIPPING_MONTHLY_BUDGET_USD: float = 0.0
+    CLIPPING_EXTERNAL_PROVIDER_ENABLED: bool = False
+    CLIPPING_LIVE_STREAM_ENABLED: bool = False
+    CLIPPING_PUBLISH_ENABLED: bool = False
+    CLIPPING_LIVE_CAPTURE_SECONDS: int = 3600
+    YOUTUBE_ACCESS_TOKEN: str = ""
+    YOUTUBE_REFRESH_TOKEN: str = ""
+    YOUTUBE_CLIENT_ID: str = ""
+    YOUTUBE_CLIENT_SECRET: str = ""
+    TIKTOK_ACCESS_TOKEN: str = ""
     REDIS_URL: str = "redis://localhost:6379"
     OPENROUTER_API_KEY: str = ""
     FLOW_MODEL: str = "meta-llama/llama-3.2-3b-instruct:free"
@@ -19,6 +45,11 @@ class Settings(BaseSettings):
     MAX_DAILY_LOSS_PERCENT: float = 2.0
     MAX_CONCURRENT_OPEN_RISK_PERCENT: float = 2.0
     MAX_OPEN_POSITIONS_PER_SYMBOL: int = 1
+    TELEGRAM_BOT_TOKEN: str = ""
+    TELEGRAM_CHAT_ID: str = ""
+    # Trading / daemon env vars
+    OANDA_TOKEN: str = ""
+    OANDA_ACCOUNT_ID: str = ""
     # Default per-trade / aggregate risk displayed by the portfolio summary and
     # used as documentation defaults; alerts-only, never auto-executed.
     RISK_PER_TRADE_PERCENT: float = 0.5
@@ -48,7 +79,7 @@ class Settings(BaseSettings):
     # Where discovery/email allowlist + source config files live.
     APP_CONFIG_DIR: str = "config"
 
-    model_config = SettingsConfigDict(env_file=".env")
+    model_config = SettingsConfigDict(env_file=_ENV_FILE)
 
 
 settings = Settings()
