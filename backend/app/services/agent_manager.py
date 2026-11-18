@@ -43,11 +43,15 @@ def assign_task(db_session, agent_id: int, task: str) -> Dict[str, Any]:
 
 
 def initialize_agents(db_session):
-    """Initialize default agents"""
+    """Initialize default agents including the clipping department."""
     create_agent(db_session, "FLOW", "chief", None)
-    departments = ["jobs", "trading", "health", "marketing", "client_work", "innovation"]
+
+    # Department heads
+    departments = ["jobs", "trading", "health", "marketing", "client_work", "innovation", "clipping"]
     for dept in departments:
         create_agent(db_session, f"{dept.title()} Head", "department", dept)
+
+    # Specialists
     specialists = [
         ("Adzuna Scraper", "specialist", "jobs"),
         ("Reed Scraper", "specialist", "jobs"),
@@ -56,6 +60,12 @@ def initialize_agents(db_session):
         ("Backtest Runner", "specialist", "trading"),
         ("Service Monitor", "specialist", "health"),
         ("Agent Monitor", "specialist", "health"),
+        # Clipping specialists
+        ("Ingestion Agent", "specialist", "clipping"),
+        ("Analysis Agent", "specialist", "clipping"),
+        ("Candidate Selector", "specialist", "clipping"),
+        ("Rendering Agent", "specialist", "clipping"),
+        ("Publication Gatekeeper", "specialist", "clipping"),
     ]
     for name, agent_type, department in specialists:
         create_agent(db_session, name, agent_type, department)

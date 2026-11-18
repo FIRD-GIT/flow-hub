@@ -39,6 +39,7 @@ INTENT_KEYWORDS = {
     "jobs": ["job", "jobs", "application", "applications", "applied", "interview", "vacancy", "hiring"],
     "health": ["health", "status", "down", "uptime", "service", "monitor", "green", "red"],
     "portfolio": ["portfolio", "pnl", "profit", "loss", "position", "balance", "equity", "summary"],
+    "clipping": ["clip", "render", "publish", "candidate", "transcript", "caption", "vertical", "cinematic", "story", "fast"],
 }
 
 
@@ -112,6 +113,38 @@ def fetch_context_data(intents: List[str], db: Session) -> dict:
             "total_pnl_usd": round(total_pnl, 2),
         }
 
+
+    if "clipping" in intents:
+        from app.models.clip_candidate import ClipCandidate
+        from app.models.clip_evidence import ClipEvidence
+        from app.models.render_output import RenderOutput
+        
+        # Get recent clipping candidates
+        candidates = db.query(ClipCandidate).order_by(ClipCandidate.created_at.desc()).limit(5).all()
+        data["clipping"] = {
+            "candidates": [
+                {
+                    "id": c.id,
+                    "status": c.status,
+                    "created_at": c.created_at.isoformat() if c.created_at else None,
+                    "description": c.description,
+                    "agent": c.agent.name if c.agent else None
+                }
+                for c in candidates
+            ],
+            "render_outputs": [
+                {
+                    "id": ro.id,
+                    "candidate_id": ro.candidate_id,
+                    "status": ro.status,
+                    "style": ro.style,
+                    "created_at": ro.created_at.isoformat() if ro.created_at else None,
+                    "render_seconds": ro.render_seconds,
+                    "error_message": ro.error_message
+                }
+                for ro in db.query(RenderOutput).filter(RenderOutput.status != "deleted").limit(5).all()
+            ]
+        }
     return data
 
 

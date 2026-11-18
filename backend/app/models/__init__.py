@@ -21,10 +21,15 @@ from app.models.render_output import RenderOutput
 from app.models.render_quality_check import RenderQualityCheck
 from app.models.publication_request import PublicationRequest
 
+from app.models.task import Task
+from app.models.task_activity import TaskActivity
+from app.models.department import Department
+
 __all__ = [
     "Job", "Trade", "Agent", "Signal", "HealthCheck", "ActivityLog",
     "JobActivity", "Opportunity", "EmailUpdate", "MediaAsset", "ClipCandidate",
     "ClipEvidence", "TranscriptSegment", "AnalysisJob", "VisualSignal",
     "GameplayEvent", "FusedMoment", "CandidateRelation", "CandidateComparison",
     "RenderOutput", "RenderQualityCheck", "PublicationRequest",
+    "Task", "TaskActivity", "Department",
 ]

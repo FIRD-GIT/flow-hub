@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.database import engine, initialize_schema
-from app.routers import jobs, trading, health, agents, flow, portfolio, discovery, email_updates, clipping, analysis
+from app.routers import jobs, trading, health, agents, flow, portfolio, discovery, email_updates, clipping, analysis, flo_tasks
 from app.tasks.scheduler import start_scheduler, stop_scheduler
 
 logging.basicConfig(level=logging.INFO)
@@ -17,6 +17,8 @@ logging.basicConfig(level=logging.INFO)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     initialize_schema()
+    from app.data_seeding import initialize_data
+    initialize_data()
     start_scheduler()
     yield
     stop_scheduler()
@@ -53,6 +55,7 @@ app.include_router(discovery.router, prefix="/api/discovery", tags=["discovery"]
 app.include_router(email_updates.router, prefix="/api/email-updates", tags=["email-updates"])
 app.include_router(clipping.router, prefix="/api/clipping", tags=["clipping"])
 app.include_router(analysis.router, prefix="/api/clipping", tags=["clipping-analysis"])
+app.include_router(flo_tasks.router, prefix="/api/flo", tags=["flo-tasks"])
 
 # Tracker UI — served by the same FastAPI process (no separate backend).
 # Static files live at backend/app/static/applications/.
@@ -89,5 +92,6 @@ async def api_root():
             "discovery": "/api/discovery",
             "email_updates": "/api/email-updates",
             "clipping": "/api/clipping",
+            "flo_tasks": "/api/flo/tasks",
         },
     }
