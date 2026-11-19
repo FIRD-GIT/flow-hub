@@ -27,6 +27,7 @@ const navItems = [
   { href: "/finance", icon: TrendingUp, label: "Finance", section: "OVERVIEW" },
   { href: "/flow", icon: MessageSquare, label: "Chief of Staff", section: "OVERVIEW" },
   { href: "/clipping", icon: Clapperboard, label: "Clipping", section: "OVERVIEW" },
+  { href: "/flow-command-centre", icon: LayoutDashboard, label: "FLO Command Centre", section: "COMMAND" },
   { href: "/health", icon: HeartPulse, label: "Health", section: "SYSTEM" },
   { href: "/agents", icon: Activity, label: "Agents", section: "SYSTEM" },
   { href: "/settings", icon: Settings, label: "Settings", section: "SYSTEM" },
@@ -78,31 +79,33 @@ export function Sidebar() {
         </div>
 
         <nav className="space-y-6">
-          {["OVERVIEW", "SYSTEM"].map((sectionName) => (
+          {["OVERVIEW", "COMMAND", "SYSTEM"].map((sectionName) => (
             <div key={sectionName}>
               <p className="px-3 mb-2 text-[10px] font-semibold tracking-[0.15em] text-flow-text-dim uppercase">
                 {sectionName}
               </p>
               <div className="space-y-1">
-                {navItems.filter((item) => item.section === sectionName).map((item) => {
-                  const isActive = pathname === item.href;
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={closeMobile}
-                      className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
-                        isActive
-                          ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
-                          : "text-flow-muted hover:text-flow-text hover:bg-flow-surface-2/60 border border-transparent"
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 flex-shrink-0" />
-                      <span>{item.label}</span>
-                    </Link>
-                  );
-                })}
+                {navItems
+                  .filter((item) => item.section === sectionName)
+                  .map((item) => {
+                    const isActive = pathname === item.href;
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={closeMobile}
+                        className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+                          isActive
+                            ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
+                            : "text-flow-muted hover:text-flow-text hover:bg-flow-surface-2/60 border border-transparent"
+                        }`}
+                      >
+                        <Icon className="w-4 h-4 flex-shrink-0" />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
               </div>
             </div>
           ))}

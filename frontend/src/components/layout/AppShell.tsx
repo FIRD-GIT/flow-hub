@@ -36,6 +36,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       "/emails": "Email Updates",
       "/email-updates": "Email Updates",
       "/flow": "Chief of Staff",
+      "/flow-command-centre": "FLO Command Centre",
       "/health": "Health Checks",
       "/agents": "Agent Dashboard",
       "/settings": "Settings",
