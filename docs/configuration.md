@@ -24,8 +24,10 @@ Copy `.env.example` → `backend/.env` to start.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `OPENROUTER_API_KEY` | `""` | Optional LLM for FLOW chat reasoning. Empty → `ai_status: not_configured` (grey). |
+| `OPENROUTER_API_KEY` | `""` | Optional key for FLOW chat and scheduled macro context. |
 | `FLOW_MODEL` | `meta-llama/llama-3.2-3b-instruct:free` | OpenRouter model id for the FLOW chat path. |
+| `MACRO_MODEL` | `meta-llama/llama-3.2-3b-instruct:free` | Scheduled macro briefs are blocked unless the model id explicitly ends in `:free`; there is no paid fallback. |
+| `MACRO_SCAN_INTERVAL_HOURS` | `4` | Interval for public macro evidence ingestion and one cited, non-actionable brief generation. |
 | `ADZUNA_APP_ID` / `ADZUNA_API_KEY` / `REED_API_KEY` | `""` | Job-board API credentials for the Discovery Inbox. |
 | `TWELVE_DATA_API_KEY` | `""` | Optional market-data key (backend only, no trading). |
 
@@ -48,8 +50,14 @@ Copy `.env.example` → `backend/.env` to start.
 
 > **No broker credentials, prop-firm credentials, or order-execution settings exist
 > in this project.** Market data (Kraken/Yahoo) is fetched read-only at runtime;
-> Kraken keys are not used by the API client. Adding execution settings is out of
-> scope while trading research is frozen.
+> Kraken keys are not used by the API client. Adding execution settings remains
+> out of scope; authorized macro research is context-only.
+
+The read-only macro context endpoint is `GET /api/trading/macro-context`.
+Treasury and CFTC records are labeled official; the Forex Factory calendar is
+secondary and DXY history is Yahoo Finance aggregator data. The brief includes
+missing inputs and cannot create alerts or orders. Do not expose the API
+publicly without configuring deployment authentication and network controls.
 
 ## 2. Timezone policy (authoritative)
 

@@ -37,6 +37,8 @@ uvicorn app.main:app --reload --port 8000
 
 The lifespan creates tables idempotently on startup (`Base.metadata.create_all`),
 so a fresh DB is initialised automatically.
+For an existing/deployed database, apply migrations with `alembic upgrade head`
+before starting the updated backend.
 
 ## 3. Frontend setup
 
@@ -69,6 +71,12 @@ docker-compose up --build
 - Frontend: http://localhost:3000
 - API + OpenAPI docs: http://localhost:8000/docs
 - Healthz: http://localhost:8000/healthz
+
+The macro updater runs inside the backend APScheduler process. A cloud deployment
+must keep one scheduler-owning backend replica unless a distributed scheduler
+lock is added; multiple replicas would run duplicate scans. Persist PostgreSQL
+and clip storage outside the container, and keep the OpenRouter model set to an
+explicit `:free` id to prevent paid model use.
 
 ## 6. Common tasks
 

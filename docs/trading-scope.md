@@ -29,6 +29,12 @@ this file defines the *platform scope*.
 | Pre-trade risk guard | Read-only evaluation of a proposed trade's risk | No — evaluates, never sends |
 | OHLC / price endpoints | Public market data display | No — data only |
 
+### Owner-authorized macro research
+
+Macro evidence ingestion and cited watch-only briefs are active research work.
+This narrow scope update does not validate any strategy, create an actionable
+trade alert, enable execution, or authorize live, funded, or prop-firm trading.
+
 Everything that touches the trading domain is wired to be **read-only or
 record-only**. The endpoint inventory and data flow confirm: no code path can
 place an order (grep-audit in `docs/security-review.md`).

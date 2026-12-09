@@ -12,6 +12,7 @@ from app.database import get_db
 from app.models.signal import Signal
 from app.models.trade import Trade
 from app.models.activity_log import ActivityLog
+from app.models.macro import MacroBrief, MacroCalendarEvent, MacroObservation, MacroSourceStatus
 from app.schemas.signal import SignalCreate, SignalResponse
 from app.schemas.trade import TradeCreate, TradeUpdate, TradeResponse
 from app.services.trading_bot import get_price, generate_signal, get_ohlc
@@ -32,6 +33,107 @@ class RiskCheckRequest(BaseModel):
     proposed_risk_percent: float = Field(gt=0)
     equity_usd: float = Field(gt=0)
     current_allocated_risk_percent: float = Field(default=0.0, ge=0)
+
+
+@router.get("/macro-context")
+async def macro_context(
+    limit: int = Query(50, ge=1, le=200),
+    db: Session = Depends(get_db),
+):
+    """Return persisted macro evidence and non-actionable research briefs."""
+    statuses = db.query(MacroSourceStatus).order_by(MacroSourceStatus.source.asc()).all()
+    observations = (
+        db.query(MacroObservation)
+        .order_by(MacroObservation.observed_at.desc())
+        .limit(limit)
+        .all()
+    )
+    events = (
+        db.query(MacroCalendarEvent)
+        .order_by(MacroCalendarEvent.scheduled_at.desc())
+        .limit(limit)
+        .all()
+    )
+    recent_briefs = (
+        db.query(MacroBrief)
+        .order_by(MacroBrief.generated_at.desc())
+        .limit(limit)
+        .all()
+    )
+    latest_by_symbol = {}
+    for brief in recent_briefs:
+        latest_by_symbol.setdefault(brief.symbol, brief)
+
+    return {
+        "source_status": [
+            {
+                "source": item.source,
+                "status": item.status,
+                "checked_at": item.checked_at,
+                "succeeded_at": item.succeeded_at,
+                "records_count": item.records_count,
+                "error_code": item.error_code,
+            }
+            for item in statuses
+        ],
+        "observations": [
+            {
+                "id": item.id,
+                "source": item.source,
+                "series": item.series,
+                "value": item.value,
+                "unit": item.unit,
+                "observed_at": item.observed_at,
+                "published_at": item.published_at,
+                "fetched_at": item.fetched_at,
+                "source_url": item.source_url,
+                "quality": item.quality,
+                "payload": item.payload,
+            }
+            for item in observations
+        ],
+        "calendar_events": [
+            {
+                "id": item.id,
+                "source": item.source,
+                "title": item.title,
+                "country": item.country,
+                "impact": item.impact,
+                "scheduled_at": item.scheduled_at,
+                "scheduled_date": item.scheduled_date,
+                "scheduled_time": item.scheduled_time,
+                "actual": item.actual,
+                "forecast": item.forecast,
+                "previous": item.previous,
+                "fetched_at": item.fetched_at,
+                "source_url": item.source_url,
+            }
+            for item in events
+        ],
+        "briefs": [
+            {
+                "id": item.id,
+                "symbol": item.symbol,
+                "bias": item.bias,
+                "regime": item.regime,
+                "status": item.status,
+                "summary": item.summary,
+                "evidence": item.evidence,
+                "missing_inputs": item.missing_inputs,
+                "generated_at": item.generated_at,
+                "valid_until": item.valid_until,
+                "model": item.model,
+                "trigger_levels": item.trigger_levels,
+                "invalidation": item.invalidation,
+                "actionable": item.actionable,
+            }
+            for item in latest_by_symbol.values()
+        ],
+        "note": (
+            "Macro briefs are cited research context only. They do not create "
+            "trade alerts, levels, position sizes, or orders."
+        ),
+    }
 
 
 # Single source of truth for the signal lifecycle vocabulary. The outcome

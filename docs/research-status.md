@@ -7,6 +7,11 @@
 > ## `No prop-firm evaluation is approved.`
 > ## `FLOW Hub remains a research and paper-signal platform.`
 
+**Owner-authorized scope update:** macro evidence ingestion and non-actionable
+paper-research briefs may proceed. This supersedes the freeze only for this
+evidence/context work; the historical strategy verdicts below remain unchanged.
+No live, funded-account, or prop-firm trading is authorized.
+
 ## 1. Why this exists
 
 A multi-cycle research programme (Cycles 0–10) evaluated several strategy families

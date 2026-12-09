@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     # used as documentation defaults; alerts-only, never auto-executed.
     RISK_PER_TRADE_PERCENT: float = 0.5
     MAX_TOTAL_RISK_PERCENT: float = 2.0
+    MACRO_SCAN_INTERVAL_HOURS: int = 4
+    MACRO_MODEL: str = "meta-llama/llama-3.2-3b-instruct:free"
 
     # --- Job Discovery Inbox -------------------------------------------------
     # Comma-separated Greenhouse job-board tokens (explicitly permitted boards).

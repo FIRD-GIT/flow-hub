@@ -29,7 +29,7 @@ KRAKEN_PAIRS = {
     "ETHUSD": "ETHUSD",
 }
 
-# Yahoo Finance symbols for XAU/USD, EUR/USD and US30
+# Yahoo Finance symbols for XAU/USD, EUR/USD, US30, NDQ, and DXY
 # Use canonical symbols NDQ, US30, XAUUSD (aliases are normalised upstream)
 YF_SYMBOLS = {
     "NDQ": "^NDX",
@@ -38,6 +38,7 @@ YF_SYMBOLS = {
     "BTCUSD": "BTC-USD",
     "ETHUSD": "ETH-USD",
     "EURUSD": "EURUSD=X",
+    "DXY": "DX-Y.NYB",
 }
 
 # Rate limiting: minimum 1 second between Kraken requests

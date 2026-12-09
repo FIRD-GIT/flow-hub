@@ -2,9 +2,9 @@ name: Backend CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [fresh, main, master, macro-trading-evidence]
   pull_request:
-    branches: [main, master]
+    branches: [fresh, main, master]
 
 jobs:
   backend:
