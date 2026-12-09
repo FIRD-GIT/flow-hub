@@ -8,6 +8,10 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
+# Local test databases
+backend/test.db
+backend/flowhub-ci.db
+
 # Node/Next.js
 node_modules/
 .next/

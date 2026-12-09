@@ -1,0 +1,177 @@
+name: flowhub
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    cpus: 0.5
+    mem_limit: 2g
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in the server .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the server .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in the server .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - app
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    cpus: 0.1
+    mem_limit: 512m
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks:
+      - app
+
+  migrate:
+    image: flowhub-backend:cloud
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    restart: "no"
+    cpus: 0.2
+    mem_limit: 1g
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in the server .env}
+      DATABASE_SCHEMA_MODE: none
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - app
+
+  backend:
+    image: flowhub-backend:cloud
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    cpus: 1.0
+    mem_limit: 4g
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in the server .env}
+      DATABASE_SCHEMA_MODE: none
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in the server .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:?Set CORS_ORIGINS in the server .env}
+      DEBUG: "false"
+      CLIPPING_OUTPUT_DIR: /data/renders
+      CLIPPING_MODEL_DIR: /data/models
+      CLIPPING_LIVE_STREAM_ENABLED: "false"
+      CLIPPING_PUBLISH_ENABLED: "false"
+      PAPER_EXECUTE: "false"
+      FLOW_MODEL: ${FLOW_MODEL:-meta-llama/llama-3.2-3b-instruct:free}
+      MACRO_MODEL: ${MACRO_MODEL:-meta-llama/llama-3.2-3b-instruct:free}
+      MACRO_API_BASE_URL: ${MACRO_API_BASE_URL:-https://openrouter.ai/api/v1}
+      MACRO_API_KEY: ${MACRO_API_KEY:-}
+      MACRO_SCAN_INTERVAL_HOURS: ${MACRO_SCAN_INTERVAL_HOURS:-4}
+    volumes:
+      - clipping_data:/data
+      - whisper_models:/home/flowhub/.cache/huggingface
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - app
+
+  frontend:
+    image: flowhub-frontend:cloud
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_APP_URL:?Set PUBLIC_APP_URL to the private Tailscale HTTPS URL}
+    restart: unless-stopped
+    cpus: 0.3
+    mem_limit: 1g
+    environment:
+      NODE_ENV: production
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - app
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    cpus: 0.1
+    mem_limit: 256m
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    networks:
+      - app
+
+volumes:
+  postgres_data:
+    name: flowhub_postgres_data
+  redis_data:
+    name: flowhub_redis_data
+  clipping_data:
+    name: flowhub_clipping_data
+  whisper_models:
+    name: flowhub_whisper_models
+  caddy_data:
+    name: flowhub_caddy_data
+  caddy_config:
+    name: flowhub_caddy_config
+
+networks:
+  app:
+    name: flowhub_private
+    driver: bridge

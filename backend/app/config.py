@@ -45,11 +45,16 @@ class Settings(BaseSettings):
     MAX_DAILY_LOSS_PERCENT: float = 2.0
     MAX_CONCURRENT_OPEN_RISK_PERCENT: float = 2.0
     MAX_OPEN_POSITIONS_PER_SYMBOL: int = 1
+    MACRO_SCAN_INTERVAL_HOURS: int = 4
+    MACRO_API_BASE_URL: str = "https://openrouter.ai/api/v1"
+    MACRO_API_KEY: str = ""
+    MACRO_MODEL: str = "meta-llama/llama-3.2-3b-instruct:free"
     TELEGRAM_BOT_TOKEN: str = ""
     TELEGRAM_CHAT_ID: str = ""
     # Trading / daemon env vars
     OANDA_TOKEN: str = ""
     OANDA_ACCOUNT_ID: str = ""
+    PAPER_EXECUTE: bool = False
     # Default per-trade / aggregate risk displayed by the portfolio summary and
     # used as documentation defaults; alerts-only, never auto-executed.
     RISK_PER_TRADE_PERCENT: float = 0.5

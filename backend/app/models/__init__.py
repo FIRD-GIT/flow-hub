@@ -24,6 +24,10 @@ from app.models.publication_request import PublicationRequest
 from app.models.task import Task
 from app.models.task_activity import TaskActivity
 from app.models.department import Department
+from app.models.paper_trade import PaperTrade
+from app.models.paper_account_day import PaperAccountDay
+from app.models.macro import MacroBrief, MacroCalendarEvent, MacroObservation, MacroSourceStatus
+from app.models.media_extensions import ClipStreamWatch, PostizSchedule
 
 __all__ = [
     "Job", "Trade", "Agent", "Signal", "HealthCheck", "ActivityLog",
@@ -32,4 +36,6 @@ __all__ = [
     "GameplayEvent", "FusedMoment", "CandidateRelation", "CandidateComparison",
     "RenderOutput", "RenderQualityCheck", "PublicationRequest",
     "Task", "TaskActivity", "Department",
+    "PaperTrade", "PaperAccountDay", "MacroBrief", "MacroCalendarEvent",
+    "MacroObservation", "MacroSourceStatus", "ClipStreamWatch", "PostizSchedule",
 ]

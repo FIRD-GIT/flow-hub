@@ -1,13 +1,37 @@
-FROM node:20-alpine
+FROM node:22-alpine AS dependencies
 
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 
+FROM node:22-alpine AS build
+
+WORKDIR /app
+
+ARG NEXT_PUBLIC_API_URL=http://localhost:8000
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+ENV NEXT_TELEMETRY_DISABLED=1
+
+COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 
 RUN npm run build
 
-CMD ["npm", "start"]
+FROM node:22-alpine AS production
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+COPY package*.json ./
+RUN npm ci --omit=dev
+
+COPY --from=build --chown=node:node /app/.next ./.next
+COPY --from=build --chown=node:node /app/next.config.js ./next.config.js
+
+USER node
+
 EXPOSE 3000
+CMD ["npm", "start"]

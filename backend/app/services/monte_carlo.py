@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 def run_bootstrap_mc(trades: List[Dict[str, Any]], initial_equity: float = 10000.0,
                      n_simulations: int = 10000, seed: int = 42,
                      drawdown_limit_percent: Optional[float] = None) -> MonteCarloResult:

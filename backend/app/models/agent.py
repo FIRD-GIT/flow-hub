@@ -4,7 +4,7 @@ from app.database import Base
 
 class Agent(Base):
     __tablename__ = "agents"
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     name = Column(String(255), nullable=False)
     type = Column(String(50), nullable=False)
     department = Column(String(100), nullable=True)

@@ -155,15 +155,18 @@ def _parse_clock(value: str) -> int:
     return int(hour) * 60 + int(minute)
 
 
-def load_instrument_profiles(path: str = "backend/app/config/instrument_profiles.json") -> InstrumentProfileSet:
+def load_instrument_profiles(path: str | None = None) -> InstrumentProfileSet:
     """Load and validate instrument profiles from a JSON file.
 
-    The default path is relative to the project root; callers may pass an
-    absolute path to override (useful for tests that need isolated fixtures).
+    The default path is package-relative so it works from both the repository
+    and the backend container. Explicit relative paths remain project-root-relative.
     """
-    profile_path = Path(path)
-    if not profile_path.is_absolute():
-        profile_path = Path(__file__).resolve().parents[3] / profile_path
+    if path is None:
+        profile_path = Path(__file__).resolve().parents[1] / "config/instrument_profiles.json"
+    else:
+        profile_path = Path(path)
+        if not profile_path.is_absolute():
+            profile_path = Path(__file__).resolve().parents[3] / profile_path
     raw = json.loads(profile_path.read_text())
     # Support both bare dict {"BTCUSD": {...}} and wrapped {"profiles": {...}}.
     if "profiles" in raw and isinstance(raw["profiles"], dict):

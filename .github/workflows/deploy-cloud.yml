@@ -1,0 +1,119 @@
+name: Deploy private Flow Hub host
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: flowhub-private-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      ORACLE_TAILSCALE_HOST: ${{ vars.ORACLE_TAILSCALE_HOST }}
+      ORACLE_SSH_USER: ${{ vars.ORACLE_SSH_USER }}
+    steps:
+      - name: Check deployment settings
+        shell: bash
+        env:
+          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_AUDIENCE: ${{ secrets.TS_AUDIENCE }}
+          ORACLE_SSH_PRIVATE_KEY: ${{ secrets.ORACLE_SSH_PRIVATE_KEY }}
+          ORACLE_SSH_KNOWN_HOSTS: ${{ secrets.ORACLE_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$ORACLE_TAILSCALE_HOST" || { echo "Missing ORACLE_TAILSCALE_HOST" >&2; exit 1; }
+          test -n "$ORACLE_SSH_USER" || { echo "Missing ORACLE_SSH_USER" >&2; exit 1; }
+          test -n "$TS_OAUTH_CLIENT_ID" || { echo "Missing TS_OAUTH_CLIENT_ID" >&2; exit 1; }
+          test -n "$TS_AUDIENCE" || { echo "Missing TS_AUDIENCE" >&2; exit 1; }
+          test -n "$ORACLE_SSH_PRIVATE_KEY" || { echo "Missing ORACLE_SSH_PRIVATE_KEY" >&2; exit 1; }
+          test -n "$ORACLE_SSH_KNOWN_HOSTS" || { echo "Missing ORACLE_SSH_KNOWN_HOSTS" >&2; exit 1; }
+
+      - name: Check out release source
+        uses: actions/checkout@v4
+
+      - name: Connect runner to the private tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:flowhub-deployer
+          ping: ${{ vars.ORACLE_TAILSCALE_HOST }}
+
+      - name: Configure SSH
+        shell: bash
+        env:
+          ORACLE_SSH_PRIVATE_KEY: ${{ secrets.ORACLE_SSH_PRIVATE_KEY }}
+          ORACLE_SSH_KNOWN_HOSTS: ${{ secrets.ORACLE_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$ORACLE_SSH_PRIVATE_KEY" > "$HOME/.ssh/flowhub_deploy"
+          printf '%s\n' "$ORACLE_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/flowhub_deploy" "$HOME/.ssh/known_hosts"
+          ssh-keygen -y -f "$HOME/.ssh/flowhub_deploy" >/dev/null
+          ssh -i "$HOME/.ssh/flowhub_deploy" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "$ORACLE_SSH_USER@$ORACLE_TAILSCALE_HOST" \
+            'docker compose version'
+
+      - name: Package tracked release files
+        run: git archive --format=tar.gz --output "$RUNNER_TEMP/flowhub-release.tar.gz" "$GITHUB_SHA"
+
+      - name: Upload release to the private host
+        run: |
+          scp -i "$HOME/.ssh/flowhub_deploy" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "$RUNNER_TEMP/flowhub-release.tar.gz" \
+            "$ORACLE_SSH_USER@$ORACLE_TAILSCALE_HOST:flowhub-${GITHUB_SHA}.tar.gz"
+
+      - name: Deploy after the migration succeeds
+        run: |
+          ssh -i "$HOME/.ssh/flowhub_deploy" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "$ORACLE_SSH_USER@$ORACLE_TAILSCALE_HOST" \
+            "bash -s -- '$GITHUB_SHA'" <<'REMOTE'
+          set -euo pipefail
+          revision="$1"
+          [[ "$revision" =~ ^[0-9a-f]{40,64}$ ]] || { echo "Invalid release revision" >&2; exit 1; }
+          umask 077
+          root="$HOME/flowhub"
+          release="$root/releases/$revision"
+          mkdir -p "$release" "$root/shared"
+          tar -xzf "$root/flowhub-$revision.tar.gz" -C "$release"
+
+          if [[ ! -f "$root/shared/.env" ]]; then
+            cp "$release/deploy/cloud.env.example" "$root/shared/.env"
+            chmod 600 "$root/shared/.env"
+            echo "Created $root/shared/.env from the template. Configure it securely, then rerun this workflow." >&2
+            exit 1
+          fi
+
+          ln -sfn "$root/shared/.env" "$release/.env"
+          cd "$release"
+          docker compose -f docker-compose.cloud.yml config --quiet
+          docker compose --parallel 1 -f docker-compose.cloud.yml build
+          docker compose -f docker-compose.cloud.yml up -d --wait postgres redis
+          mkdir -p "$root/backups"
+          chmod 700 "$root/backups"
+          backup="$root/backups/flowhub-pre-${revision}-$(date -u +%Y%m%dT%H%M%SZ).sql"
+          docker compose -f docker-compose.cloud.yml exec -T postgres \
+            sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$backup"
+          chmod 600 "$backup"
+          test -s "$backup"
+          docker compose -f docker-compose.cloud.yml up -d --wait --wait-timeout 300
+          docker compose -f docker-compose.cloud.yml ps
+          rm -f "$root/flowhub-$revision.tar.gz"
+          REMOTE

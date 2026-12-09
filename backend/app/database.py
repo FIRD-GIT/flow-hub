@@ -1,10 +1,12 @@
 import logging
+import json
 from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.types import Text, TypeDecorator
 
 from app.config import settings
 
@@ -13,6 +15,26 @@ logger = logging.getLogger("flow.database")
 engine = create_engine(settings.DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
+
+
+class JSONText(TypeDecorator):
+    """Keep JSON-shaped Python values compatible with legacy TEXT columns."""
+
+    impl = Text
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is None:
+            return None
+        return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+
+    def process_result_value(self, value, dialect):
+        if value is None:
+            return None
+        try:
+            return json.loads(value)
+        except json.JSONDecodeError:
+            return value
 
 
 def run_migrations(database_url: str | None = None, revision: str = "head") -> None:

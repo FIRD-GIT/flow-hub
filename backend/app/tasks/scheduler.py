@@ -6,6 +6,8 @@ import logging
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 
+from app.config import settings
+
 logger = logging.getLogger("flow.scheduler")
 scheduler = AsyncIOScheduler()
 
@@ -16,6 +18,7 @@ def start_scheduler():
         return
 
     from app.tasks.trading_tasks import run_trading_analysis
+    from app.tasks.macro_tasks import run_macro_update
     from app.tasks.job_tasks import run_job_scrapers
     from app.tasks.health_tasks import run_health_checks
 
@@ -24,6 +27,16 @@ def start_scheduler():
         trigger=IntervalTrigger(minutes=15),
         id="trading_analysis",
         replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        run_macro_update,
+        trigger=IntervalTrigger(hours=max(1, settings.MACRO_SCAN_INTERVAL_HOURS)),
+        id="macro_evidence_update",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
     )
     scheduler.add_job(
         run_job_scrapers,
@@ -40,6 +53,10 @@ def start_scheduler():
     scheduler.start()
     logger.info("FLOW scheduler started")
     logger.info("Trading scan scheduled every 15 minutes")
+    logger.info(
+        "Macro evidence and context scheduled every %s hour(s)",
+        max(1, settings.MACRO_SCAN_INTERVAL_HOURS),
+    )
     logger.info("Job scrapers scheduled every 6 hours")
     logger.info("Health checks scheduled every minute")
 

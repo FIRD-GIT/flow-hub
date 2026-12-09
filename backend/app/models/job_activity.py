@@ -8,7 +8,7 @@ class JobActivity(Base):
 
     __tablename__ = "job_activities"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     job_id = Column(Integer, ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False, index=True)
     action = Column(String(100), nullable=False)
     details = Column(Text, nullable=False)

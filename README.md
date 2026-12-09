@@ -16,8 +16,10 @@ A multi-agent AI workforce platform with job tracking, SMC trading alerts, healt
 > - **No candidate passed the final forward-readiness gate.** All have `RESEARCH_ONLY` /
 >   `REJECTED` status. Signals shown anywhere in the UI are **PAPER_ONLY alerts**.
 >
-> **No live trading, no autonomous order execution, no broker credentials, and no
-> prop-firm evaluation are part of this codebase.** The UI shows `RESEARCH_ONLY`,
+> **No live trading, no autonomous execution from the FastAPI scheduler, and no
+> prop-firm evaluation are part of this deployment.** A separate legacy OANDA
+> practice runner is not scheduled and requires `PAPER_EXECUTE=true` before it
+> can place or close practice orders. The UI shows `RESEARCH_ONLY`,
 > `REJECTED`, `PAPER_ONLY`, and `NO_VALIDATED_EDGE` statuses so nothing is ever
 > presented as live-ready. Research will be revisited later; full context is in
 > `docs/research-status.md` and `docs/trading-scope.md`.
@@ -414,13 +416,12 @@ DEBUG=true
 
 ## Deployment
 
-### Oracle Cloud Free Tier
+### Private Oracle Cloud deployment
 
-1. Create VM.Standard.E2.1.Micro instance (Ubuntu 22.04)
-2. Install Docker & Docker Clone
-3. Clone repo and configure .env
-4. Run `docker-compose up -d`
-5. Configure DNS A record to VM public IP
+The production deployment is designed for an ARM64 Oracle VM behind Tailscale,
+not a public IP or public DNS. Follow [`docs/cloud-deployment.md`](docs/cloud-deployment.md)
+for host provisioning, GitHub environment settings, private HTTPS setup, backup
+and migration safeguards. Do not expose this unauthenticated application publicly.
 
 ## License
 

@@ -19,7 +19,6 @@ class ClipCandidate(Base):
         Integer,
         ForeignKey("fused_moments.id", ondelete="SET NULL", use_alter=True, name="fk_clip_candidates_fused_moment_id"),
         nullable=True,
-        index=True,
     )
     evidence_json = Column(Text, nullable=True)
     context_explanation = Column(Text, nullable=True)

@@ -4,11 +4,11 @@ from app.database import Base
 
 class Job(Base):
     __tablename__ = "jobs"
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     company = Column(String(255), nullable=False)
     role = Column(String(255), nullable=False)
     date_applied = Column(DateTime, nullable=True)
-    status = Column(String(50), default="saved", nullable=False)
+    status = Column(String(50), default="saved", nullable=True)
     interview_dates = Column(Text, nullable=True)
     notes = Column(Text, nullable=True)
     source = Column(String(100), nullable=False)

@@ -38,6 +38,7 @@ YF_SYMBOLS = {
     "BTCUSD": "BTC-USD",
     "ETHUSD": "ETH-USD",
     "EURUSD": "EURUSD=X",
+    "DXY": "DX-Y.NYB",
 }
 
 # Rate limiting: minimum 1 second between Kraken requests

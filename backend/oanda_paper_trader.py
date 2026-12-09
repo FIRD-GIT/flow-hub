@@ -115,6 +115,8 @@ def get_stop_distance(df):
 
 
 def place_order(units, stop_price):
+    if os.environ.get("PAPER_EXECUTE", "false").strip().lower() != "true":
+        raise RuntimeError("paper_execution_disabled")
     sl = StopLossDetails(price=stop_price)
     ordr = MarketOrderRequest(
         instrument=INSTRUMENT, units=units,
@@ -125,6 +127,8 @@ def place_order(units, stop_price):
 
 
 def close_position(direction):
+    if os.environ.get("PAPER_EXECUTE", "false").strip().lower() != "true":
+        raise RuntimeError("paper_execution_disabled")
     if direction == "long":
         data = {"longUnits": "ALL"}
     else:
@@ -202,6 +206,9 @@ def main():
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--instrument", default="US30_USD")
     args = parser.parse_args()
+    if not args.dry_run and os.environ.get("PAPER_EXECUTE", "false").strip().lower() != "true":
+        log.error("Paper execution is disabled; set PAPER_EXECUTE=true to enable the practice runner.")
+        sys.exit(1)
     global INSTRUMENT
     INSTRUMENT = args.instrument
     log.info("STARTUP: account=%s instrument=%s dry_run=%s et_now=%s",

@@ -4,7 +4,7 @@ from app.database import Base
 
 class Trade(Base):
     __tablename__ = "trades"
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     symbol = Column(String(50), nullable=False)
     signal_type = Column(String(10), nullable=False)
     entry_price = Column(Float, nullable=False)

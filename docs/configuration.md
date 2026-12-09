@@ -26,6 +26,11 @@ Copy `.env.example` → `backend/.env` to start.
 |---|---|---|
 | `OPENROUTER_API_KEY` | `""` | Optional LLM for FLOW chat reasoning. Empty → `ai_status: not_configured` (grey). |
 | `FLOW_MODEL` | `meta-llama/llama-3.2-3b-instruct:free` | OpenRouter model id for the FLOW chat path. |
+| `MACRO_API_BASE_URL` | `https://openrouter.ai/api/v1` | Macro-only OpenAI-compatible endpoint. Only OpenRouter and Google AI Studio HTTPS origins are allowed. |
+| `MACRO_API_KEY` | `""` | Macro provider key. OpenRouter falls back to `OPENROUTER_API_KEY`; Google AI Studio requires this setting. |
+| `MACRO_MODEL` | `meta-llama/llama-3.2-3b-instruct:free` | Macro reasoning model. OpenRouter IDs must end in `:free`; Google AI Studio currently permits `gemini-3.8-flash` only. |
+| `MACRO_SCAN_INTERVAL_HOURS` | `4` | Interval for evidence ingestion and optional macro brief generation. HTTP 429 is recorded and does not abort the scheduler. |
+| `PAPER_EXECUTE` | `false` | Off by default. The separate OANDA practice runner refuses order placement unless explicitly enabled; it is not launched by the cloud scheduler. |
 | `ADZUNA_APP_ID` / `ADZUNA_API_KEY` / `REED_API_KEY` | `""` | Job-board API credentials for the Discovery Inbox. |
 | `TWELVE_DATA_API_KEY` | `""` | Optional market-data key (backend only, no trading). |
 
@@ -46,10 +51,12 @@ Copy `.env.example` → `backend/.env` to start.
 | `GMAIL_LABEL` | `""` | Optional label-scoped read (e.g. `JobApplications`). |
 | `APP_CONFIG_DIR` | `config` | Directory for discovery/email allowlist + source config files. |
 
-> **No broker credentials, prop-firm credentials, or order-execution settings exist
-> in this project.** Market data (Kraken/Yahoo) is fetched read-only at runtime;
-> Kraken keys are not used by the API client. Adding execution settings is out of
-> scope while trading research is frozen.
+> The FastAPI trading scan is alerts-only and does not place orders. A separate
+> legacy OANDA practice runner is not scheduled or started by the cloud deployment;
+> it requires `PAPER_EXECUTE=true` before placing or closing practice orders. Its
+> OANDA endpoint is hardcoded to `practice`, not a live account. Do not configure
+> broker credentials in production unless intentionally running that isolated
+> practice workflow.
 
 ## 2. Timezone policy (authoritative)
 
@@ -76,8 +83,8 @@ must go through `naive_utcnow()` or an explicit `datetime.now(timezone.utc)`.
 
 - `.env` is listed in `.gitignore`; **never commit it**.
 - `.env.example` contains placeholder values only — no real credentials.
-- The only credentials this app consumes are third-party API keys (job boards,
-  OpenRouter, Gmail); none of them are trading or broker credentials.
+- The credentials this app consumes are third-party API keys (job boards,
+  OpenRouter/Gemini, Gmail); none of them are trading or broker credentials.
 
 ## 5. Data & report directories
 
