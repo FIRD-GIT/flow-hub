@@ -1,8 +1,8 @@
 # FLOW Hub — Configuration Reference
 
-**Scope:** application configuration only. No trading-strategy, no execution, no
-prop-firm, no broker settings are exposed — FLOW Hub is a manual-signal platform
-(research frozen; see `docs/research-status.md`).
+**Scope:** application configuration only. Trading-related settings documented
+here are paper-only; the optional native scanner is disabled by default and
+never invokes broker execution.
 
 ## 1. Environment variables
 
@@ -39,6 +39,16 @@ Copy `.env.example` → `backend/.env` to start.
 | Variable | Default |
 |---|---|
 | `MAX_DAILY_LOSS_PERCENT` / `MAX_CONCURRENT_OPEN_RISK_PERCENT` / `MAX_OPEN_POSITIONS_PER_SYMBOL` / `RISK_PER_TRADE_PERCENT` / `MAX_TOTAL_RISK_PERCENT` | 2.0 / 2.0 / 1 / 0.5 / 2.0 |
+
+### Paper-only native breakout scanner
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ENABLE_NATIVE_BREAKOUT_SCANNER` | `false` | Enables the scheduled XAUUSD 15-minute breakout scanner. Signals pass through the existing fresh macro-bias filter and paper-trade ledger; they never place broker orders. |
+
+When enabled, the scanner evaluates the latest closed candle only. Paper position
+sizing uses the active `PAPER_RISK_PCT` setting (default `0.015`), and the
+candle-timestamp event key prevents duplicate paper trades and Telegram cards.
 
 ### Job Discovery Inbox & Email Updates
 

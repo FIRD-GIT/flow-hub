@@ -31,6 +31,17 @@ def start_scheduler():
         max_instances=1,
         coalesce=True,
     )
+    if settings.ENABLE_NATIVE_BREAKOUT_SCANNER:
+        from app.tasks.native_breakout_tasks import run_native_breakout_scan
+
+        scheduler.add_job(
+            run_native_breakout_scan,
+            trigger=IntervalTrigger(minutes=15),
+            id="native_xauusd_breakout",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
     scheduler.add_job(
         run_paper_trade_updates,
         trigger=IntervalTrigger(minutes=5),

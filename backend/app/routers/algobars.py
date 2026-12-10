@@ -243,7 +243,11 @@ def receive_algobars_alert(
         x_flowhub_webhook_secret,
         "ALGOBARS_WEBHOOK_SECRET",
     )
+    return process_algobars_alert(alert, db)
 
+
+def process_algobars_alert(alert: AlgoBarsAlert, db: Session):
+    """Apply the shared macro filter, paper sizing, ledger, and notification path."""
     symbol = _normalize_symbol(alert.symbol)
     direction = _normalize_direction(alert.direction)
     timeframe = alert.timeframe.strip().lower()

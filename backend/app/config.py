@@ -57,6 +57,7 @@ class Settings(BaseSettings):
     PAPER_EXECUTE: bool = False
     ALGOBARS_WEBHOOK_SECRET: str = ""
     PAPER_RISK_CONFIG_TOKEN: str = ""
+    ENABLE_NATIVE_BREAKOUT_SCANNER: bool = False
     PAPER_RISK_PCT: float = 0.015
     PAPER_STARTING_BALANCE: float = 10000.0
     MAX_DAILY_LOSSES: int = 1

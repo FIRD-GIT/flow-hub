@@ -214,7 +214,12 @@ async def get_yf_ohlc(symbol: str, timeframe: str = "15m", period: str = "30d") 
     cache_key = f"yf:ohlc:{yf_symbol}:{timeframe}:{period}"
 
     # Check Redis cache first
-    cached = redis_client.get(cache_key)
+    cached = None
+    if redis_client:
+        try:
+            cached = redis_client.get(cache_key)
+        except Exception:
+            pass
     if cached:
         return normalize_yahoo_ohlc(pd.read_json(StringIO(cached)))
 
@@ -227,7 +232,11 @@ async def get_yf_ohlc(symbol: str, timeframe: str = "15m", period: str = "30d") 
 
         df = normalize_yahoo_ohlc(df.reset_index())
         # Cache the result
-        redis_client.setex(cache_key, 60, df.to_json(date_format="iso"))
+        if redis_client:
+            try:
+                redis_client.setex(cache_key, 60, df.to_json(date_format="iso"))
+            except Exception:
+                pass
 
         return df
     except Exception as e:
