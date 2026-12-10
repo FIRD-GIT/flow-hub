@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     MACRO_API_BASE_URL: str = "https://openrouter.ai/api/v1"
     MACRO_API_KEY: str = ""
     MACRO_MODEL: str = "meta-llama/llama-3.2-3b-instruct:free"
+    MACRO_FALLBACK_MODEL: str = "gemini-3.8-flash"
     TELEGRAM_BOT_TOKEN: str = ""
     TELEGRAM_CHAT_ID: str = ""
     # Trading / daemon env vars

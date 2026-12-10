@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from datetime import datetime, timedelta, timezone
@@ -15,9 +16,14 @@ from app.models.macro import (
     MacroObservation,
     MacroSourceStatus,
 )
+from app.services.macro_sources import cftc_market_kind
 
 logger = logging.getLogger("flow.macro.analysis")
-GEMINI_FREE_MODELS = frozenset({"gemini-3.8-flash"})
+GEMINI_FREE_MODELS = frozenset({"gemini-2.5-flash", "gemini-3.8-flash"})
+RETRYABLE_STATUS_CODES = frozenset({429, 503})
+MAX_MACRO_RETRIES = 2
+MACRO_RETRY_BASE_SECONDS = 1.0
+CFTC_CONTEXT_MAX_CHARS = 4000
 SUPPORTED_SYMBOLS = ("XAUUSD", "NDQ", "US30", "EURUSD", "BTCUSD", "ETHUSD")
 KNOWN_GAPS = (
     "Fed funds futures/OIS market repricing is not ingested.",
@@ -108,6 +114,22 @@ def _macro_provider_config() -> tuple[str | None, str | None, str | None]:
     return f"{base_url}/chat/completions", api_key, None
 
 
+def _macro_model_candidates() -> list[str]:
+    primary = settings.MACRO_MODEL
+    parsed = urlsplit(settings.MACRO_API_BASE_URL.rstrip("/"))
+    if parsed.hostname == "generativelanguage.googleapis.com":
+        fallback = settings.MACRO_FALLBACK_MODEL
+        is_free = fallback in GEMINI_FREE_MODELS
+    else:
+        fallback = settings.MACRO_FALLBACK_MODEL
+        if not fallback.endswith(":free"):
+            fallback = settings.FLOW_MODEL
+        is_free = fallback.endswith(":free")
+    if is_free and fallback and fallback != primary:
+        return [primary, fallback]
+    return [primary]
+
+
 def _readiness_gaps(db: Session, now: datetime) -> list[str]:
     observations = (
         db.query(MacroObservation)
@@ -160,12 +182,37 @@ def _evidence(db: Session) -> tuple[list[dict], dict[str, dict]]:
     )
     items = []
     by_id = {}
+    seen_cftc_series = set()
     for row in observations:
+        payload = row.payload or {}
+        series = row.series
+        if row.source == "cftc":
+            if not isinstance(payload, dict):
+                continue
+            market = payload.get("market")
+            market_kind = (
+                cftc_market_kind(market) if isinstance(market, str) else None
+            )
+            if (
+                market_kind is None
+                or row.series in seen_cftc_series
+            ):
+                continue
+            seen_cftc_series.add(row.series)
+            series = f"cot:{market_kind}:leveraged_money_net"
+            payload = {
+                "market": market[:128],
+                "long": str(payload.get("long") or "")[:24],
+                "short": str(payload.get("short") or "")[:24],
+                "open_interest": str(payload.get("open_interest") or "")[:24],
+                "report_week": str(payload.get("report_week") or "")[:16],
+                "category": "leveraged_money",
+            }
         evidence_id = f"o:{row.id}"
         item = {
             "id": evidence_id,
             "source": row.source,
-            "series": row.series,
+            "series": series[:160],
             "value": row.value,
             "unit": row.unit,
             "observed_at": row.observed_at.isoformat(),
@@ -173,7 +220,7 @@ def _evidence(db: Session) -> tuple[list[dict], dict[str, dict]]:
             "fetched_at": row.fetched_at.isoformat(),
             "source_url": row.source_url,
             "quality": row.quality,
-            "payload": row.payload,
+            "payload": payload,
         }
         items.append(item)
         by_id[evidence_id] = item
@@ -195,7 +242,66 @@ def _evidence(db: Session) -> tuple[list[dict], dict[str, dict]]:
         }
         items.append(item)
         by_id[evidence_id] = item
-    return items, by_id
+    limited_items = []
+    cftc_items = []
+    for item in items:
+        if item["source"] != "cftc":
+            limited_items.append(item)
+            continue
+        candidate = [*cftc_items, item]
+        serialized_context = json.dumps(
+            candidate, separators=(",", ":"), ensure_ascii=True
+        )
+        if len(serialized_context) <= CFTC_CONTEXT_MAX_CHARS:
+            cftc_items.append(item)
+            limited_items.append(item)
+    return limited_items, {item["id"]: item for item in limited_items}
+
+
+async def _request_macro_draft(
+    client: httpx.AsyncClient,
+    endpoint: str,
+    api_key: str,
+    model: str,
+    system_prompt: str,
+    user_payload: dict,
+) -> MacroAnalysisResponse:
+    for attempt in range(MAX_MACRO_RETRIES + 1):
+        response = await client.post(
+            endpoint,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": model,
+                "temperature": 0,
+                "max_tokens": 2200,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": json.dumps(user_payload)},
+                ],
+            },
+        )
+        if (
+            response.status_code in RETRYABLE_STATUS_CODES
+            and attempt < MAX_MACRO_RETRIES
+        ):
+            delay = MACRO_RETRY_BASE_SECONDS * (2**attempt)
+            logger.warning(
+                "Macro provider temporary failure status=%s retry=%s",
+                response.status_code,
+                attempt + 1,
+            )
+            await asyncio.sleep(delay)
+            continue
+        response.raise_for_status()
+        content = response.json()["choices"][0]["message"]["content"]
+        if not isinstance(content, str):
+            raise ValueError("invalid_model_content")
+        return MacroAnalysisResponse.model_validate_json(content)
+    raise RuntimeError("macro_retry_exhausted")
 
 
 def _validate_citations(
@@ -216,6 +322,7 @@ def _save_briefs(
     evidence_by_id: dict[str, dict],
     missing_inputs: list[str],
     data_ready: bool,
+    model: str,
 ) -> int:
     now = datetime.now(timezone.utc)
     for draft in response.briefs:
@@ -244,7 +351,7 @@ def _save_briefs(
                 missing_inputs=missing_inputs,
                 generated_at=now,
                 valid_until=now + timedelta(hours=max(1, settings.MACRO_SCAN_INTERVAL_HOURS)),
-                model=settings.MACRO_MODEL,
+                model=model,
                 trigger_levels=None,
                 invalidation=None,
                 actionable=False,
@@ -309,32 +416,36 @@ async def generate_macro_briefs(db: Session) -> int:
 
     try:
         async with httpx.AsyncClient(timeout=25.0, follow_redirects=False) as client:
-            response = await client.post(
-                endpoint,
-                headers={
-                    "Authorization": f"Bearer {api_key}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "model": settings.MACRO_MODEL,
-                    "temperature": 0,
-                    "max_tokens": 2200,
-                    "response_format": {"type": "json_object"},
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": json.dumps(user_payload)},
-                    ],
-                },
-            )
-            response.raise_for_status()
-            content = response.json()["choices"][0]["message"]["content"]
-            if not isinstance(content, str):
-                raise ValueError("invalid_model_content")
-            draft = MacroAnalysisResponse.model_validate_json(content)
-        _validate_citations(draft, evidence_by_id)
-        return _save_briefs(
-            db, draft, evidence_by_id, missing_inputs, data_ready=not freshness_gaps
-        )
+            models = _macro_model_candidates()
+            for index, model in enumerate(models):
+                try:
+                    draft = await _request_macro_draft(
+                        client,
+                        endpoint,
+                        api_key,
+                        model,
+                        system_prompt,
+                        user_payload,
+                    )
+                except httpx.HTTPStatusError as error:
+                    if (
+                        error.response.status_code not in RETRYABLE_STATUS_CODES
+                        or index == len(models) - 1
+                    ):
+                        raise
+                    logger.warning(
+                        "Macro model exhausted retries; trying configured free fallback"
+                    )
+                    continue
+                _validate_citations(draft, evidence_by_id)
+                return _save_briefs(
+                    db,
+                    draft,
+                    evidence_by_id,
+                    missing_inputs,
+                    data_ready=not freshness_gaps,
+                    model=model,
+                )
     except httpx.HTTPStatusError as error:
         status = "rate_limited" if error.response.status_code == 429 else "unavailable"
         _record_model_status(db, status, f"http_{error.response.status_code}")

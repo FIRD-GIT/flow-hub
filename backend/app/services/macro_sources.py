@@ -24,9 +24,38 @@ TREASURY_URL = (
 )
 CFTC_URL = "https://publicreporting.cftc.gov/resource/gpe5-46if.json"
 YAHOO_DXY_URL = "https://finance.yahoo.com/quote/DX-Y.NYB/history"
+CFTC_WHERE = (
+    "upper(market_and_exchange_names) like '%GOLD%' "
+    "OR upper(market_and_exchange_names) like '%DOLLAR INDEX%'"
+)
+CFTC_SELECT = (
+    "market_and_exchange_names,report_date_as_yyyy_mm_dd,"
+    "lev_money_positions_long,lev_money_positions_short,open_interest_all,"
+    "yyyy_report_week_ww"
+)
 MAX_RESPONSE_BYTES = 2_000_000
 SOURCE_TIMEOUT_SECONDS = 15
 EASTERN = ZoneInfo("America/New_York")
+
+
+def cftc_market_kind(market: str) -> str | None:
+    normalized = re.sub(r"[^A-Z0-9]+", " ", market.upper()).strip()
+    padded = f" {normalized} "
+    is_comex_gold = " GOLD " in padded and (
+        " COMEX " in padded or " COMMODITY EXCHANGE " in padded
+    )
+    is_usd_index = (
+        " U S DOLLAR INDEX " in padded or " US DOLLAR INDEX " in padded
+    )
+    if is_comex_gold:
+        return "gold"
+    if is_usd_index:
+        return "usd_dollar_index"
+    return None
+
+
+def is_relevant_cftc_market(market: str) -> bool:
+    return cftc_market_kind(market) is not None
 
 
 def parse_treasury_csv(content: str) -> list[dict]:
@@ -64,6 +93,9 @@ def parse_cftc_rows(rows: list[dict]) -> list[dict]:
     for row in rows:
         if not isinstance(row, dict):
             continue
+        market = row.get("market_and_exchange_names")
+        if not isinstance(market, str) or not is_relevant_cftc_market(market):
+            continue
         report_date = row.get("report_date_as_yyyy_mm_dd")
         if not isinstance(report_date, str) or not report_date:
             continue
@@ -73,30 +105,21 @@ def parse_cftc_rows(rows: list[dict]) -> list[dict]:
                 observed = observed.replace(tzinfo=timezone.utc)
         except (TypeError, ValueError):
             continue
-        dated_rows.append((row, observed.astimezone(timezone.utc)))
+        dated_rows.append(
+            (row, observed.astimezone(timezone.utc), cftc_market_kind(market))
+        )
     if not dated_rows:
         return []
 
-    latest_report = max(observed for _, observed in dated_rows)
-    relevant_markets = (
-        "gold",
-        "nasdaq",
-        "dow",
-        "s&p",
-        "dollar index",
-        "euro fx",
-        "british pound",
-        "crude oil",
-        "10-year",
-    )
+    latest_by_market = {}
+    for _, observed, market_kind in dated_rows:
+        latest_by_market[market_kind] = max(
+            observed, latest_by_market.get(market_kind, observed)
+        )
     observations = []
-    for row, observed in dated_rows:
+    for row, observed, market_kind in dated_rows:
         market = row.get("market_and_exchange_names")
-        if (
-            not isinstance(market, str)
-            or observed != latest_report
-            or not any(keyword in market.lower() for keyword in relevant_markets)
-        ):
+        if observed != latest_by_market[market_kind]:
             continue
         try:
             long_positions = int(row["lev_money_positions_long"])
@@ -321,7 +344,12 @@ async def _fetch_source_data() -> dict[str, tuple[str, list[dict]] | Exception]:
             _get_limited_text(
                 client,
                 CFTC_URL,
-                params={"$limit": "1000", "$order": "report_date_as_yyyy_mm_dd DESC"},
+                params={
+                    "$where": CFTC_WHERE,
+                    "$select": CFTC_SELECT,
+                    "$limit": "100",
+                    "$order": "report_date_as_yyyy_mm_dd DESC",
+                },
             ),
             _get_limited_text(client, FAECONOMY_URL),
             return_exceptions=True,
