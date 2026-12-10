@@ -492,7 +492,10 @@ async def test_macro_retries_transient_provider_responses(monkeypatch, status_co
 
 
 @pytest.mark.asyncio
-async def test_macro_uses_free_fallback_after_primary_retries(monkeypatch):
+@pytest.mark.parametrize("primary_status", [404, 503])
+async def test_macro_uses_free_fallback_when_primary_model_is_unavailable(
+    monkeypatch, primary_status
+):
     from app.config import settings
     import app.services.macro_analysis as analysis
 
@@ -511,7 +514,7 @@ async def test_macro_uses_free_fallback_after_primary_retries(monkeypatch):
         model = json.loads(request.content)["model"]
         request_models.append(model)
         if model == "gemini-2.5-flash":
-            return httpx.Response(503)
+            return httpx.Response(primary_status)
         return _successful_macro_response()
 
     delays = []
@@ -531,13 +534,11 @@ async def test_macro_uses_free_fallback_after_primary_retries(monkeypatch):
     monkeypatch.setattr(analysis.asyncio, "sleep", no_wait)
     try:
         assert await analysis.generate_macro_briefs(db) == len(SUPPORTED_SYMBOLS)
-        assert request_models == [
-            "gemini-2.5-flash",
-            "gemini-2.5-flash",
-            "gemini-2.5-flash",
-            "gemini-3.8-flash",
-        ]
-        assert delays == [1.0, 2.0]
+        primary_attempts = 3 if primary_status == 503 else 1
+        assert request_models == (
+            ["gemini-2.5-flash"] * primary_attempts + ["gemini-3.8-flash"]
+        )
+        assert delays == ([1.0, 2.0] if primary_status == 503 else [])
         assert {
             brief.model for brief in db.query(MacroBrief).all()
         } == {"gemini-3.8-flash"}

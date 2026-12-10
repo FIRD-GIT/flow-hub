@@ -21,6 +21,7 @@ from app.services.macro_sources import cftc_market_kind
 logger = logging.getLogger("flow.macro.analysis")
 GEMINI_FREE_MODELS = frozenset({"gemini-2.5-flash", "gemini-3.8-flash"})
 RETRYABLE_STATUS_CODES = frozenset({429, 503})
+FALLBACK_STATUS_CODES = RETRYABLE_STATUS_CODES | {404}
 MAX_MACRO_RETRIES = 2
 MACRO_RETRY_BASE_SECONDS = 1.0
 CFTC_CONTEXT_MAX_CHARS = 4000
@@ -429,7 +430,7 @@ async def generate_macro_briefs(db: Session) -> int:
                     )
                 except httpx.HTTPStatusError as error:
                     if (
-                        error.response.status_code not in RETRYABLE_STATUS_CODES
+                        error.response.status_code not in FALLBACK_STATUS_CODES
                         or index == len(models) - 1
                     ):
                         raise
