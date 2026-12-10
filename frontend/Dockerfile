@@ -32,7 +32,7 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_OPTIONS=--max-old-space-size=128
 
-COPY package*.json ./
+COPY --chown=node:node package*.json ./
 RUN npm ci --omit=dev --no-audit --no-fund --maxsockets=1 \
     --fetch-retries=5 \
     --fetch-retry-mintimeout=20000 \
