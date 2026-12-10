@@ -1,25 +1,31 @@
-# FLOW Hub — Trading Scope (Manual-Signal Platform)
+# FLOW Hub — Trading Scope (Signals and Paper Trading)
 
-**Date:** 2026-09-11
+**Date:** 2026-12-09
 
 ## 1. What FLOW Hub is
 
-FLOW Hub is a **manual signal / research platform**. It computes and displays
-alerts and paper records. **It does not trade.**
+FLOW Hub currently computes and displays research alerts and records outcomes.
+The owner has authorized an AlgoBars integration for live market data and
+paper-trading services. That integration is not connected yet; current
+execution remains disabled.
 
 Research freeze status and strategy verdicts live in `docs/research-status.md`;
 this file defines the *platform scope*.
 
 ## 2. Explicit non-goals (frozen / out of scope)
 
-- ❌ Live trading or order execution of any kind.
-- ❌ Autonomous execution.
-- ❌ Broker or exchange account access/credentials.
+- ❌ Live-capital trading or orders to a live broker/exchange account.
+- ❌ Autonomous execution with real money.
+- ❌ Live broker or exchange credentials.
 - ❌ Prop-firm evaluation.
 - ❌ Presenting any strategy as profitable or live-ready.
 - ❌ Claiming backtests imply future performance.
 
-## 3. What the platform provides (alerts-only)
+AlgoBars paper trading is in scope only against a confirmed practice/sandbox
+service. It must remain separately configured and disabled by default; live
+broker execution is not authorized by this decision.
+
+## 3. Current capabilities and authorized next integration
 
 | Feature | Description | Live? |
 |---|---|---|
@@ -28,10 +34,12 @@ this file defines the *platform scope*.
 | Backtest engine | In-memory, chronological, read-only historical simulation | No — research only |
 | Pre-trade risk guard | Read-only evaluation of a proposed trade's risk | No — evaluates, never sends |
 | OHLC / price endpoints | Public market data display | No — data only |
+| AlgoBars market data | Authorized provider for live market data; provider interface and account access still need verification | Not connected |
+| AlgoBars paper trading | Authorized for practice-account testing only; the provider's API workflow is not yet verified | Not connected |
 
-Everything that touches the trading domain is wired to be **read-only or
-record-only**. The endpoint inventory and data flow confirm: no code path can
-place an order (grep-audit in `docs/security-review.md`).
+Until the AlgoBars practice integration is verified and implemented, all
+trading-domain code remains **read-only or record-only**. No live order path
+is authorized or should be added.
 
 ## 4. UI status vocabulary
 
@@ -47,14 +55,19 @@ The Trading page renders the freeze banner and labels every signal
 
 ## 5. Data provenance rules
 
-- OHLC comes from public endpoints only (Kraken for BTC/ETH, Yahoo for XAU/EUR).
+- Current OHLC comes from public endpoints (Kraken and Yahoo Finance).
+- AlgoBars data must be explicitly identified as its source and must not be
+  silently substituted with stale or differently sourced prices.
 - Research datasets in `backend/data/` are sealed while frozen.
 - Reports are append-only; failed experiments are never deleted.
-- Any future live-trading capability would require explicit reversal of these
-  rules by the project owner — it will not be added as part of routine work.
+- Paper-trade records must identify the practice provider and remain separate
+  from live-account activity.
+- Any future live-trading capability would require a separate explicit
+  authorization and trading-scope review; it is not part of this integration.
 
 ## 6. Owner decision
 
-If the owner later authorises live/manual capital use, the prerequisite is a new
-trading-scope review, a passing forward-readiness gate for a *new* strategy, and
-this document's statuses flipped consciously — never implicitly.
+The owner has explicitly authorized AlgoBars live market-data ingestion and
+AlgoBars paper trading. Implementation must verify the provider's supported
+API and practice-account workflow first; this authorization does not extend to
+live execution.

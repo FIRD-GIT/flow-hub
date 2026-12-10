@@ -1,8 +1,10 @@
 """Telegram signal notifier — sends C2 signal notifications via Telegram bot."""
+import json
 import logging
 import threading
+from datetime import timezone
 
-import requests
+import httpx
 
 from app.config import settings
 from app.database import SessionLocal
@@ -12,6 +14,63 @@ log = logging.getLogger("c2_telegram")
 
 TELEGRAM_API_URL = "https://api.telegram.org/bot{token}/sendMessage"
 TIMEOUT = 5
+
+
+def _signal_reasons(signal: Signal) -> list[str]:
+    reasons = signal.reasons
+    if isinstance(reasons, str):
+        try:
+            reasons = json.loads(reasons)
+        except json.JSONDecodeError:
+            pass
+
+    if isinstance(reasons, list):
+        items = [str(reason).strip() for reason in reasons if str(reason).strip()]
+    elif reasons:
+        items = [str(reasons).strip()]
+    else:
+        items = []
+
+    if not items and signal.smc_reasons:
+        items = [reason.strip() for reason in signal.smc_reasons.split(",") if reason.strip()]
+    return items
+
+
+def format_signal_message(signal: Signal) -> str:
+    """Format only values persisted on the signal; never infer size or indicators."""
+    side = (signal.signal_type or "").lower()
+    if side == "long":
+        side_label, side_emoji = "LONG", "🟢"
+    elif side == "short":
+        side_label, side_emoji = "SHORT", "🔴"
+    else:
+        side_label, side_emoji = "UNKNOWN SIDE", "⚪"
+
+    lines = [
+        f"{side_emoji} {side_label} {signal.symbol} @ {signal.entry:g}",
+        "Research alert — no order was placed.",
+    ]
+    if signal.strategy_name:
+        lines.append(f"Strategy: {signal.strategy_name}")
+    lines.append(f"Stop: {signal.stop_loss:g}")
+    if signal.take_profit is not None:
+        lines.append(f"Take profit: {signal.take_profit:g}")
+
+    if signal.confidence is not None:
+        confidence = float(signal.confidence)
+        if 0.0 <= confidence <= 1.0:
+            lines.append(f"Confidence: {round(confidence * 100)}%")
+
+    if signal.timestamp is not None:
+        timestamp = signal.timestamp
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        lines.append(f"Time: {timestamp.astimezone(timezone.utc):%Y-%m-%d %H:%M:%S UTC}")
+
+    reasons = _signal_reasons(signal)
+    if reasons:
+        lines.extend(["", "Reasons:", *(f"• {reason}" for reason in reasons)])
+    return "\n".join(lines)
 
 
 def send_signal_notification(signal_id: int) -> bool:
@@ -38,61 +97,27 @@ def send_signal_notification(signal_id: int) -> bool:
         log.info("telegram_notifier: TELEGRAM_BOT_TOKEN or CHAT_ID not set; skipping notification for id=%d", signal_id)
         return False
 
-    # Determine emoji and side label
-    side_emoji = "🟢" if signal.signal_type == "long" else "🔴"
-    side_label = "LONG" if signal.signal_type == "long" else "SHORT"
-
-    confidence_pct = int(round((signal.confidence or 0.0) * 100))
-
-    # Reasons as bullet list
-    reasons_text = ""
-    if signal.reasons:
-        try:
-            import json
-            reason_list = signal.reasons if isinstance(signal.reasons, list) else json.loads(str(signal.reasons or "[]"))
-            for r in reason_list:
-                reasons_text += f"• {r}\n"
-        except Exception:
-            # If reasons isn't a list/JSON, fall back to smc_reasons or raw text
-            raw = signal.reasons or signal.smc_reasons or ""
-            reasons_text = f"• {raw}\n"
-    else:
-        raw = signal.smc_reasons or ""
-        reasons_text = f"• {raw}\n" if raw else ""
-
-    # Build message
-    message = (
-        f"{side_emoji} {side_label} {signal.symbol or 'US30_USD'} @ {signal.entry or 0:.2f}\n"
-        f"{'━' * 30}\n"
-        f"Strategy: C2 Momentum\n"
-        f"Size: {signal.entry or 0:.2f} lots (1.0% risk)\n"  # Note: actual size from emitter; use entry as placeholder for message
-        f"Stop: {signal.stop_loss or 0:.2f}\n"
-        f"Confidence: {confidence_pct}%\n"
-        f"Z-score: 1.44\n\n"
-        f"Reasons:\n{reasons_text}"
-    )
-
-    # The spec requires the message to include size; the emitter stores size in DB only implicitly.
-    # We'll read the entry price and note the position size from the signal if available,
-    # but the spec message template uses the actual signal values.
-    # Since the Signal model doesn't store size, we'll include the entry and note
-    # the 1.0% risk context from the spec.
-    # For the purpose of this notification, we'll reference the entry price.
+    message = format_signal_message(signal)
 
     url = TELEGRAM_API_URL.format(token=token)
     payload = {
         "chat_id": chat_id,
         "text": message,
-        "parse_mode": "HTML",
     }
 
     try:
-        resp = requests.post(url, json=payload, timeout=TIMEOUT)
+        resp = httpx.post(url, json=payload, timeout=TIMEOUT)
         resp.raise_for_status()
-        log.info("telegram_notifier: message sent for signal id=%d (chat=%s)", signal_id, chat_id)
+        log.info("telegram_notifier: message sent for signal id=%d", signal_id)
         return True
-    except Exception as exc:
-        log.warning("telegram_notifier: failed to send message for signal id=%d: %s", signal_id, exc)
+    except httpx.HTTPError as exc:
+        status_code = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+        log.warning(
+            "telegram_notifier: failed to send message for signal id=%d error_type=%s status=%s",
+            signal_id,
+            type(exc).__name__,
+            status_code,
+        )
         return False
 
 
