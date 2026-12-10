@@ -90,9 +90,10 @@ jobs:
           [[ "$revision" =~ ^[0-9a-f]{40,64}$ ]] || { echo "Invalid release revision" >&2; exit 1; }
           umask 077
           root="$HOME/flowhub"
+          archive="$HOME/flowhub-$revision.tar.gz"
           release="$root/releases/$revision"
           mkdir -p "$release" "$root/shared"
-          tar -xzf "$root/flowhub-$revision.tar.gz" -C "$release"
+          tar -xzf "$archive" -C "$release"
 
           if [[ ! -f "$root/shared/.env" ]]; then
             cp "$release/deploy/cloud.env.example" "$root/shared/.env"
@@ -115,5 +116,5 @@ jobs:
           test -s "$backup"
           docker compose -f docker-compose.cloud.yml up -d --wait --wait-timeout 900
           docker compose -f docker-compose.cloud.yml ps
-          rm -f "$root/flowhub-$revision.tar.gz"
+          rm -f "$archive"
           REMOTE
