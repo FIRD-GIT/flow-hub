@@ -1,0 +1,11 @@
+name: Deploy private Flow Hub host
+
+on:
+  workflow_dispatch:
+
+jobs:
+  dispatch-guidance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Select the migration branch
+        run: echo "This default-branch workflow is a dispatch stub. Select flowhub-cloud-migration in the branch dropdown to deploy."
