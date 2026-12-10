@@ -1,8 +1,9 @@
 import logging
 import json
 import glob
+import secrets
 from pathlib import Path
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi.responses import FileResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -21,6 +22,12 @@ from app.services.trading_bot import get_price, generate_signal, get_ohlc
 from app.schemas.backtest import BacktestRequest
 from app.services.backtest_engine import BacktestConfig, run_backtest as run_backtest_engine
 from app.services.risk_engine import RiskLimits, check_pre_trade_risk
+from app.services.macro_analysis import SUPPORTED_SYMBOLS, generate_macro_briefs
+from app.services.macro_sources import update_macro_sources
+from app.services.paper_trade_manager import (
+    close_paper_trade_manually,
+    update_open_paper_trades,
+)
 from app.config import settings
 from pydantic import BaseModel, Field
 
@@ -35,6 +42,51 @@ class RiskCheckRequest(BaseModel):
     proposed_risk_percent: float = Field(gt=0)
     equity_usd: float = Field(gt=0)
     current_allocated_risk_percent: float = Field(default=0.0, ge=0)
+
+
+class PaperTradeManualClose(BaseModel):
+    exit_price: float = Field(gt=0, allow_inf_nan=False)
+
+
+def require_paper_control_token(
+    x_paper_risk_token: str | None = Header(default=None),
+) -> None:
+    expected = settings.PAPER_RISK_CONFIG_TOKEN
+    if not expected:
+        raise HTTPException(
+            status_code=503,
+            detail="PAPER_RISK_CONFIG_TOKEN is not configured",
+        )
+    if x_paper_risk_token is None or not secrets.compare_digest(
+        expected, x_paper_risk_token
+    ):
+        raise HTTPException(status_code=401, detail="Invalid control credentials")
+
+
+def _paper_trade_payload(trade: PaperTrade) -> dict:
+    return {
+        "id": trade.id,
+        "strategy_name": trade.strategy_name,
+        "symbol": trade.symbol,
+        "side": trade.side,
+        "requested_entry": trade.requested_entry,
+        "actual_fill": trade.actual_fill,
+        "requested_stop": trade.requested_stop,
+        "requested_target": trade.requested_target,
+        "size": trade.size,
+        "risk_pct": trade.risk_pct,
+        "risk_amount": trade.risk_amount,
+        "macro_bias": trade.macro_bias,
+        "timeframe": trade.timeframe,
+        "source_setup": trade.source_setup,
+        "status": trade.status,
+        "exit_price": trade.exit_price,
+        "exit_timestamp": trade.exit_timestamp,
+        "exit_reason": trade.exit_reason,
+        "gross_pnl": trade.gross_pnl,
+        "net_pnl": trade.net_pnl,
+        "created_at": trade.created_at,
+    }
 
 
 @router.get("/macro-context")
@@ -136,6 +188,120 @@ async def macro_context(
             "trade alerts, levels, position sizes, or orders."
         ),
     }
+
+
+@router.get("/macro-briefs")
+async def list_macro_briefs(
+    symbol: str = Query("XAUUSD", min_length=1, max_length=20),
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    normalized_symbol = symbol.upper()
+    if normalized_symbol not in SUPPORTED_SYMBOLS:
+        raise HTTPException(status_code=422, detail="Unsupported macro symbol")
+    briefs = (
+        db.query(MacroBrief)
+        .filter(MacroBrief.symbol == normalized_symbol)
+        .order_by(MacroBrief.generated_at.desc())
+        .limit(limit)
+        .all()
+    )
+    return [
+        {
+            "id": brief.id,
+            "symbol": brief.symbol,
+            "bias": brief.bias,
+            "regime": brief.regime,
+            "status": brief.status,
+            "summary": brief.summary,
+            "evidence": brief.evidence,
+            "missing_inputs": brief.missing_inputs,
+            "generated_at": brief.generated_at,
+            "valid_until": brief.valid_until,
+            "model": brief.model,
+            "actionable": brief.actionable,
+        }
+        for brief in briefs
+    ]
+
+
+@router.post("/macro-scan")
+async def trigger_macro_scan(
+    _authorized: None = Depends(require_paper_control_token),
+    db: Session = Depends(get_db),
+):
+    """Refresh macro evidence and generate research-only briefs."""
+    try:
+        source_counts = await update_macro_sources(db)
+        brief_count = await generate_macro_briefs(db)
+    except Exception as exc:
+        db.rollback()
+        logger.exception("Manual macro refresh failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Macro refresh failed; inspect backend source and model status",
+        ) from exc
+    return {
+        "source_counts": source_counts,
+        "brief_count": brief_count,
+        "status": "completed" if brief_count else "no_briefs_created",
+        "note": "Macro briefs are research context only; no trade or order was created.",
+    }
+
+
+@router.get("/scheduler-status")
+async def scheduler_status(db: Session = Depends(get_db)):
+    """Expose the actual scheduler state and latest native-scanner run."""
+    from app.tasks.scheduler import scheduler
+
+    last_native_scan = (
+        db.query(ActivityLog)
+        .filter(ActivityLog.action == "native_breakout_scan")
+        .order_by(ActivityLog.timestamp.desc())
+        .first()
+    )
+    scan_details = None
+    if last_native_scan and last_native_scan.details:
+        try:
+            scan_details = json.loads(last_native_scan.details)
+        except json.JSONDecodeError:
+            scan_details = {"summary": last_native_scan.details}
+
+    return {
+        "running": scheduler.running,
+        "native_breakout_enabled": settings.ENABLE_NATIVE_BREAKOUT_SCANNER,
+        "jobs": [
+            {
+                "id": job.id,
+                "trigger": str(job.trigger),
+                "next_run_at": (
+                    job.next_run_time.isoformat()
+                    if getattr(job, "next_run_time", None)
+                    else None
+                ),
+            }
+            for job in scheduler.get_jobs()
+        ],
+        "last_native_scan": (
+            {
+                "timestamp": last_native_scan.timestamp,
+                "success": last_native_scan.success,
+                "details": scan_details,
+            }
+            if last_native_scan
+            else None
+        ),
+    }
+
+
+@router.post("/native-breakout/run")
+async def trigger_native_breakout_scan(
+    _authorized: None = Depends(require_paper_control_token),
+):
+    """Manually evaluate the latest closed XAUUSD candle through the paper pipeline."""
+    from app.tasks.native_breakout_tasks import run_native_breakout_scan
+
+    return await run_native_breakout_scan(trigger="manual")
 
 
 # Single source of truth for the signal lifecycle vocabulary. The outcome
@@ -483,6 +649,66 @@ async def paper_trade_performance(db: Session = Depends(get_db)):
         "starting_balance": starting_balance,
         "current_equity": round(starting_balance + net_pnl, 2),
     }
+
+
+@router.get("/paper-trades")
+async def list_paper_trades(
+    status: Optional[str] = Query(None, pattern="^(pending|open|closed)$"),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+):
+    query = db.query(PaperTrade)
+    if status:
+        query = query.filter(PaperTrade.status == status)
+    total = query.count()
+    trades = (
+        query.order_by(PaperTrade.created_at.desc(), PaperTrade.id.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return {
+        "items": [_paper_trade_payload(trade) for trade in trades],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@router.post("/paper-trades/sync")
+async def sync_paper_trades(
+    _authorized: None = Depends(require_paper_control_token),
+    db: Session = Depends(get_db),
+):
+    """Check open paper positions against newer candles and record reached exits."""
+    return await update_open_paper_trades(db)
+
+
+@router.post("/paper-trades/{trade_id}/close")
+async def close_paper_trade(
+    trade_id: int,
+    request: PaperTradeManualClose,
+    _authorized: None = Depends(require_paper_control_token),
+    db: Session = Depends(get_db),
+):
+    trade = (
+        db.query(PaperTrade)
+        .filter(PaperTrade.id == trade_id)
+        .with_for_update()
+        .one_or_none()
+    )
+    if trade is None:
+        raise HTTPException(status_code=404, detail="Paper trade not found")
+    if trade.status != "open" or trade.actual_fill is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Only open paper trades with a confirmed fill can be closed",
+        )
+    close_paper_trade_manually(trade, request.exit_price)
+    db.commit()
+    db.refresh(trade)
+    return _paper_trade_payload(trade)
 
 
 @router.get("/price/{symbol}")

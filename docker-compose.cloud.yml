@@ -140,8 +140,6 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-      args:
-        NEXT_PUBLIC_API_URL: ${PUBLIC_APP_URL:?Set PUBLIC_APP_URL to the private Tailscale HTTPS URL}
     restart: unless-stopped
     cpus: 0.2
     mem_limit: 176m

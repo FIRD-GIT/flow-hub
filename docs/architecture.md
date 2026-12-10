@@ -62,8 +62,13 @@ alerts-only and paper-only (see `docs/trading-scope.md`).
 | `hooks/` | `useTrading`, `useJobs`, `useHealth`, `useAgents`, `useDiscovery`, `useEmailUpdates`, `useFLOW` |
 | `lib/api.ts`, `types/` | Axios client and shared TypeScript interfaces |
 
-Frontend talks to the backend via `NEXT_PUBLIC_API_URL` (default
-`http://localhost:8000`). The trading page surfaces explicit
+Frontend requests use the same origin in the cloud deployment and route through
+Caddy to FastAPI. Local development defaults to `http://localhost:8000`;
+`NEXT_PUBLIC_API_URL` can override that when the backend runs elsewhere. The
+Trading control panel reads macro, scheduler, and paper-ledger data; protected
+manual refresh, scanner, risk, ledger, and Telegram actions require
+`PAPER_RISK_CONFIG_TOKEN`, which the browser keeps in page memory only. The
+trading page surfaces explicit
 `RESEARCH_ONLY` / `NO_VALIDATED_EDGE` / `PAPER_ONLY` / `REJECTED` status banners
 and never presents signals as live-ready.
 

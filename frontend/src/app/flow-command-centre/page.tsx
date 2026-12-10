@@ -89,10 +89,7 @@ export default function FlowCommandCentre() {
   };
 
   return (
-    <div className="min-h-screen bg-flow-bg text-flow-text">
-      <div className="lg:w-64 lg:static" />
-      <main className="lg:pl-64 min-h-screen">
-        <div className="max-w-7xl mx-auto p-6 lg:p-8">
+    <div className="space-y-6">
           {/* Header */}
           <header className="mb-8 animate-fade-in-up">
             <div className="flex items-center gap-3 mb-4">
@@ -474,8 +471,6 @@ export default function FlowCommandCentre() {
               </div>
             </div>
           </div>
-        </div>
-      </main>
     </div>
   );
 }

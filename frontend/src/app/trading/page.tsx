@@ -6,8 +6,9 @@ import { SignalCard } from "@/components/trading/SignalCard";
 import { Signal } from "@/types";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePageMeta } from "@/components/layout/AppShell";
+import { TradingControlPanel } from "@/components/trading/TradingControlPanel";
 
 export default function TradingPage() {
   const { signals, performance, backtestReport, loading, error, refetch, lastScanAt, runScan } = useTrading();
@@ -15,6 +16,11 @@ export default function TradingPage() {
   const [directionFilter, setDirectionFilter] = useState("all");
   const [outcomeFilter, setOutcomeFilter] = useState("all");
   const [sortOrder, setSortOrder] = useState("newest");
+  const [signalLimit, setSignalLimit] = useState(20);
+
+  useEffect(() => {
+    setSignalLimit(20);
+  }, [symbolFilter, directionFilter, outcomeFilter, sortOrder]);
 
   const visibleSignals = [...signals]
     .filter((signal) => symbolFilter === "all" || signal.symbol === symbolFilter)
@@ -76,10 +82,12 @@ export default function TradingPage() {
         </p>
       </div>
 
+      <TradingControlPanel />
+
       <section className="mb-6 bg-flow-surface/60 backdrop-blur-xs border border-flow-border/60 rounded-xl p-5">
         <div className="flex items-center justify-between gap-3 mb-4">
           <div>
-            <h2 className="text-display-lg text-flow-text">Performance Summary</h2>
+            <h2 className="text-xl font-semibold text-flow-text">Signal performance</h2>
             <p className="text-body-md text-flow-muted mt-1">Signal lifecycle analytics only</p>
           </div>
           {performance && performance.resolved_signals < 30 && (
@@ -103,7 +111,14 @@ export default function TradingPage() {
           <p className="text-flow-muted text-sm">Performance summary unavailable.</p>
         )}
         {performance && (
-          <p className="text-flow-muted text-xs mt-4">{performance.note}</p>
+          <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs text-flow-muted">
+            <span>{performance.note}</span>
+            <span>
+              {lastScanAt
+                ? `Last signal scan: ${formatLocalTimestamp(lastScanAt)}`
+                : "No signal scan has been recorded."}
+            </span>
+          </div>
         )}
       </section>
 
@@ -167,7 +182,9 @@ export default function TradingPage() {
         <div className="flex items-center gap-2 mb-3">
           <SlidersHorizontal className="w-4 h-4 text-flow-navy-4" />
           <h2 className="text-sm font-semibold">Signal history</h2>
-          <span className="text-flow-muted text-xs">{visibleSignals.length} shown</span>
+          <span className="text-flow-muted text-xs">
+            Showing {Math.min(signalLimit, visibleSignals.length)} of {visibleSignals.length}
+          </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <FilterSelect label="Symbol" value={symbolFilter} onChange={setSymbolFilter} options={[
@@ -226,7 +243,7 @@ export default function TradingPage() {
             <p className="text-flow-muted mt-2">Try selecting All for each filter.</p>
           </div>
         ) : (
-          visibleSignals.map((s: Signal) => (
+          visibleSignals.slice(0, signalLimit).map((s: Signal) => (
             <SignalCard
               key={s.id}
               symbol={s.symbol}
@@ -242,6 +259,16 @@ export default function TradingPage() {
           ))
         )}
       </div>
+      {!loading && signalLimit < visibleSignals.length && (
+        <div className="flex justify-center">
+          <Button
+            variant="secondary"
+            onClick={() => setSignalLimit((current) => current + 20)}
+          >
+            Show 20 more signals
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

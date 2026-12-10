@@ -18,7 +18,10 @@ from app.models.macro import MacroBrief
 from app.models.paper_account_day import PaperAccountDay
 from app.models.paper_risk_config import PaperRiskConfig
 from app.models.paper_trade import PaperTrade
-from app.services.telegram_notifier import send_paper_trade_in_thread
+from app.services.telegram_notifier import (
+    send_paper_trade_in_thread,
+    send_test_notification,
+)
 
 logger = logging.getLogger("flow.trading.algobars")
 router = APIRouter(prefix="/api/trading", tags=["trading"])
@@ -474,3 +477,22 @@ def update_paper_risk_config(
         "max_daily_losses": config.max_daily_losses,
         "updated_at": config.updated_at,
     }
+
+
+@router.post("/telegram/test")
+def send_telegram_test(
+    x_paper_risk_token: str | None = Header(default=None),
+):
+    """Send an explicitly requested, non-trading Telegram delivery test."""
+    _require_risk_config_token(x_paper_risk_token)
+    if not settings.TELEGRAM_BOT_TOKEN or not settings.TELEGRAM_CHAT_ID:
+        raise HTTPException(
+            status_code=503,
+            detail="Telegram bot and chat must be configured on the backend",
+        )
+    if not send_test_notification():
+        raise HTTPException(
+            status_code=502,
+            detail="Telegram delivery failed; inspect backend logs",
+        )
+    return {"status": "sent", "message": "Test alert delivered"}

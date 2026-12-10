@@ -33,6 +33,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       "/jobs/[id]": "Job Detail",
       "/discovery": "Discovery Inbox",
       "/trading": "Trading",
+      "/finance": "Paper Portfolio",
       "/emails": "Email Updates",
       "/email-updates": "Email Updates",
       "/flow": "Chief of Staff",
@@ -49,7 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <Ctx.Provider value={{ meta, setMeta }}>
       <div className="flex min-h-screen bg-flow-bg text-flow-text">
         <Sidebar />
-        <div className="flex flex-1 flex-col overflow-hidden">
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <Header title={meta.title} hide={!!meta.hideHeader} actions={meta.actions} />
           <main className="flex-1 overflow-auto bg-flow-bg">
             <div className="mx-auto w-full max-w-7xl px-6 py-6">{children}</div>

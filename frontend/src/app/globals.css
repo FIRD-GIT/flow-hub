@@ -83,7 +83,8 @@
   
   /* Typography utilities */
   .text-display-lg {
-    @apply text-[60px] leading-[60px] font-semibold tracking-[-0.025em];
+    @apply text-[clamp(2rem,5vw,3.75rem)] leading-[1.05] font-semibold tracking-[-0.025em];
+    text-wrap: balance;
   }
   
   .text-body-md {

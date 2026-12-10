@@ -8,7 +8,7 @@ export const COLORS = {
   muted: "#a0a0a0",
 };
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export { API_BASE } from "./api-base";
 
 export const TRADING_SYMBOLS = ["BTCUSDT", "ETHUSDT", "XAUUSD", "EURUSD"];
 

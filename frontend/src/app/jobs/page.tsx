@@ -59,10 +59,7 @@ export default function JobsPage() {
     ),
   });
   return (
-    <div className="min-h-screen">
-      <div className="lg:w-64 lg:static" />
-      <main className="lg:pl-64">
-        <div className="max-w-7xl mx-auto p-6 lg:p-8 space-y-6">
+    <div className="space-y-6">
           {error && <div className="rounded-xl border border-flow-red/30 bg-flow-red/10 p-4 text-flow-red animate-fade-in-up">Could not load applications: {error}</div>}
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3"><Summary label="Total" value={summary?.total ?? jobs.length} /><Summary label="Active" value={summary?.active ?? active} tone="text-flow-navy-4" /><Summary label="Applied this week" value={summary?.applied_this_week ?? 0} tone="text-flow-navy-4" /><Summary label="Interviews" value={summary?.interviews ?? count("interview")} tone="text-yellow-300" /><Summary label="Offers" value={summary?.offers ?? count("offer")} tone="text-flow-green" /><Summary label="Overdue actions" value={summary?.overdue_actions ?? 0} tone="text-flow-red" /><Summary label="Deadlines ≤ 7d" value={summary?.deadlines_within_7_days ?? 0} tone="text-yellow-300" /></div>
           <NeedsAttention followUps={followUps} onEdit={(id) => { const job = jobs.find((item) => item.id === id); if (job) { setSelected(job); setModal("edit"); } }} />
@@ -93,10 +90,8 @@ export default function JobsPage() {
           <Modal isOpen={!!modal} onClose={closeModal} title={modal === "edit" ? "Edit Application" : "Add Application"}>
             <ApplicationForm job={selected} onSubmit={submit} onCancel={closeModal} />
           </Modal>
-        </div>
-      </main>
     </div>
-);
+  );
 }
 
 function NeedsAttention({ followUps, onEdit }: { followUps: import("@/types").JobFollowUp[]; onEdit: (id: number) => void }) {

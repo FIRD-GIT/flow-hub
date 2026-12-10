@@ -27,7 +27,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
-      className={`rounded-lg font-semibold transition-opacity ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+      className={`focus-visible-ring rounded-lg font-semibold transition-opacity disabled:cursor-not-allowed disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
       {...props}
     >
       {children}

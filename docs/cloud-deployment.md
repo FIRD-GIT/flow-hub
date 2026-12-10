@@ -33,7 +33,7 @@ Never put private keys, API keys, database passwords, or the `.env` file in the 
 
 Run **Actions → Deploy private Flow Hub host → Run workflow** on the release branch. The first run creates `~/flowhub/shared/.env` from `deploy/cloud.env.example` and stops before starting services. Edit that file directly on the VM, set restrictive permissions (`chmod 600`), and rerun the workflow.
 
-Generate separate values for `POSTGRES_PASSWORD` and `SECRET_KEY` with `openssl rand -hex 32`. Use the same database password in `POSTGRES_PASSWORD` and the password component of `DATABASE_URL`; hexadecimal values avoid URL-encoding ambiguity. Set `PUBLIC_APP_URL` and `CORS_ORIGINS` to the VM's Tailscale HTTPS origin, with no trailing slash.
+Generate separate values for `POSTGRES_PASSWORD`, `SECRET_KEY`, and `PAPER_RISK_CONFIG_TOKEN` with `openssl rand -hex 32`. Use the same database password in `POSTGRES_PASSWORD` and the password component of `DATABASE_URL`; hexadecimal values avoid URL-encoding ambiguity. Set `CORS_ORIGINS` to the VM's Tailscale HTTPS origin, with no trailing slash. Enter the configured paper-control token in the Trading page when using protected manual controls; it is held in page memory only and is not saved to browser storage.
 
 Macro model configuration is deliberately restricted to verified free-tier endpoints/models:
 
@@ -51,7 +51,7 @@ sudo tailscale serve --bg 8080
 sudo tailscale serve status
 ```
 
-Tailscale Serve terminates HTTPS and forwards tailnet traffic to the loopback-only proxy. Use the HTTPS URL it reports as `PUBLIC_APP_URL` and `CORS_ORIGINS`, then rerun deployment so the frontend is built with that URL. See the [Tailscale Serve reference](https://tailscale.com/docs/reference/tailscale-cli/serve).
+Tailscale Serve terminates HTTPS and forwards tailnet traffic to the loopback-only proxy. Use the HTTPS URL it reports for `CORS_ORIGINS`, then rerun deployment to apply the backend CORS configuration. The frontend calls `/api` on the same origin, so it does not need a separately configured public API URL. See the [Tailscale Serve reference](https://tailscale.com/docs/reference/tailscale-cli/serve).
 
 ## Runtime and data safeguards
 

@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { API_BASE } from "@/lib/api-base";
 
 export type FloTaskStatus =
   | "pending"
@@ -224,7 +223,7 @@ export function useFlo() {
       const params = new URLSearchParams();
       if (department && department !== "all") params.set("department", department);
       const qs = params.toString();
-      const res = await fetch(`${API_BASE}/api/agents${qs ? `?${qs}` : ""}`);
+      const res = await fetch(`${API_BASE}/api/agents/${qs ? `?${qs}` : ""}`);
       if (!res.ok) {
         const text = await res.text().catch(() => "");
         throw new Error(`GET /api/agents failed (${res.status}): ${text.slice(0, 200)}`);

@@ -182,6 +182,15 @@ def send_paper_trade_notification(paper_trade_id: int) -> bool:
     )
 
 
+def send_test_notification() -> bool:
+    """Send a non-trading delivery check to the configured Telegram chat."""
+    return _send_message(
+        "FLOW Hub Telegram test\nDelivery check only — no trade was placed.",
+        notification_type="test",
+        record_id=0,
+    )
+
+
 def send_in_thread(signal_id: int):
     """Fire the notification in a background daemon thread."""
     threading.Thread(target=send_signal_notification, args=(signal_id,), daemon=True).start()

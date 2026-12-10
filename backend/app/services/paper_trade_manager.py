@@ -39,6 +39,42 @@ def _exit_for_bar(
     return None
 
 
+def close_paper_trade_manually(trade: PaperTrade, exit_price: float) -> None:
+    """Settle an open simulated position at a user-supplied exit price."""
+    if trade.side not in {"long", "short"}:
+        raise ValueError("Paper trade side must be long or short")
+    if trade.actual_fill is None:
+        raise ValueError("Paper trade has no confirmed fill")
+
+    entry_price = float(trade.actual_fill)
+    sign = 1.0 if trade.side == "long" else -1.0
+    gross_pnl = (
+        (float(exit_price) - entry_price)
+        * sign
+        * float(trade.size)
+        * float(trade.contract_multiplier or 1.0)
+    )
+    fees = sum(
+        float(value or 0.0)
+        for value in (
+            trade.financing,
+            trade.commission,
+            trade.guaranteed_execution_fee,
+        )
+    )
+    trade.exit_price = float(exit_price)
+    trade.exit_timestamp = datetime.now(timezone.utc).replace(tzinfo=None)
+    trade.exit_reason = "manual"
+    trade.gross_pnl = gross_pnl
+    trade.net_pnl = gross_pnl - fees
+    trade.status = "closed"
+    logger.info(
+        "paper_trade_manually_closed trade_id=%d net_pnl=%.4f",
+        trade.id,
+        trade.net_pnl,
+    )
+
+
 async def update_open_paper_trades(db: Session) -> dict[str, int]:
     trades = db.query(PaperTrade).filter(PaperTrade.status == "open").all()
     groups: dict[tuple[str, str], list[PaperTrade]] = {}

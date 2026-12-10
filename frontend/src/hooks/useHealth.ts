@@ -1,16 +1,17 @@
 import { useState, useEffect, useCallback } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { API_BASE } from "@/lib/api-base";
+import { HealthCheck } from "@/types";
 
 export function useHealth() {
-  const [healthChecks, setHealthChecks] = useState([]);
+  const [healthChecks, setHealthChecks] = useState<HealthCheck[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const fetchHealth = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch(`${API_BASE}/api/health`);
+      setError(null);
+      const res = await fetch(`${API_BASE}/api/health/`);
       if (!res.ok) throw new Error("Failed to fetch health checks");
       const data = await res.json();
       setHealthChecks(data);

@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Job, JobActivity } from "@/types";
+import { API_BASE } from "@/lib/api-base";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const statusVariant: Record<Job["status"], "green" | "yellow" | "red" | "blue" | "gray"> = {
   saved: "gray", applied: "blue", assessment: "yellow", interview: "yellow", offer: "green", rejected: "red", withdrawn: "gray",
 };

@@ -8,10 +8,8 @@ import {
   Clapperboard,
   HeartPulse,
   LayoutDashboard,
-  Mail,
   Menu,
   MessageSquare,
-  Search,
   Settings,
   Sparkles,
   TrendingUp,
@@ -23,8 +21,8 @@ import { useState } from "react";
 const navItems = [
   { href: "/", icon: LayoutDashboard, label: "Dashboard", section: "OVERVIEW" },
   { href: "/jobs", icon: Briefcase, label: "Applications", section: "OVERVIEW" },
-  { href: "/signals", icon: Zap, label: "Signals", section: "OVERVIEW" },
-  { href: "/finance", icon: TrendingUp, label: "Finance", section: "OVERVIEW" },
+  { href: "/trading", icon: Zap, label: "Trading", section: "OVERVIEW" },
+  { href: "/finance", icon: TrendingUp, label: "Portfolio", section: "OVERVIEW" },
   { href: "/flow", icon: MessageSquare, label: "Chief of Staff", section: "OVERVIEW" },
   { href: "/clipping", icon: Clapperboard, label: "Clipping", section: "OVERVIEW" },
   { href: "/flow-command-centre", icon: LayoutDashboard, label: "FLO Command Centre", section: "COMMAND" },
@@ -43,8 +41,10 @@ export function Sidebar() {
     <>
       {/* Mobile overlay */}
       {isMobileOpen && (
-        <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden"
+        <button
+          type="button"
+          aria-label="Close navigation"
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
           onClick={closeMobile}
         />
       )}
@@ -95,7 +95,8 @@ export function Sidebar() {
                         key={item.href}
                         href={item.href}
                         onClick={closeMobile}
-                        className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+                        aria-current={isActive ? "page" : undefined}
+                        className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors duration-200 focus-visible-ring ${
                           isActive
                             ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
                             : "text-flow-muted hover:text-flow-text hover:bg-flow-surface-2/60 border border-transparent"
@@ -113,11 +114,14 @@ export function Sidebar() {
 
         <div className="absolute bottom-4 left-4 right-4">
           <div className="glass rounded-lg p-3">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-flow-green animate-pulse-glow" />
-              <span className="text-xs text-flow-text-dim">System Online</span>
-            </div>
-            <p className="text-[10px] text-flow-muted mt-1">All agents active</p>
+            <p className="text-xs text-flow-text-dim">Service status varies</p>
+            <Link
+              href="/health"
+              onClick={closeMobile}
+              className="mt-1 inline-block text-[10px] text-flow-navy-4 hover:underline focus-visible-ring"
+            >
+              Open health checks
+            </Link>
           </div>
         </div>
       </aside>
