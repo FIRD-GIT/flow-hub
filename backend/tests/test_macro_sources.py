@@ -318,7 +318,7 @@ def test_macro_provider_allows_only_configured_free_endpoints(monkeypatch):
     )
     monkeypatch.setattr(settings, "MACRO_API_KEY", "test-gemini-key")
     monkeypatch.setattr(settings, "MACRO_MODEL", "gemini-3.8-flash")
-    monkeypatch.setattr(settings, "MACRO_FALLBACK_MODEL", "gemini-2.5-flash")
+    monkeypatch.setattr(settings, "MACRO_FALLBACK_MODEL", "gemini-3.5-flash-lite")
 
     assert _macro_provider_config() == (
         "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
@@ -456,7 +456,7 @@ async def test_macro_retries_transient_provider_responses(monkeypatch, status_co
         "https://generativelanguage.googleapis.com/v1beta/openai",
     )
     monkeypatch.setattr(settings, "MACRO_API_KEY", "test-gemini-key")
-    monkeypatch.setattr(settings, "MACRO_MODEL", "gemini-2.5-flash")
+    monkeypatch.setattr(settings, "MACRO_MODEL", "gemini-3.5-flash-lite")
     monkeypatch.setattr(settings, "MACRO_FALLBACK_MODEL", "gemini-3.8-flash")
     responses = [status_code, 200]
     request_models = []
@@ -483,7 +483,7 @@ async def test_macro_retries_transient_provider_responses(monkeypatch, status_co
     monkeypatch.setattr(analysis.asyncio, "sleep", no_wait)
     try:
         assert await analysis.generate_macro_briefs(db) == len(SUPPORTED_SYMBOLS)
-        assert request_models == ["gemini-2.5-flash", "gemini-2.5-flash"]
+        assert request_models == ["gemini-3.5-flash-lite", "gemini-3.5-flash-lite"]
         assert delays == [1.0]
     finally:
         db.close()
@@ -506,14 +506,14 @@ async def test_macro_uses_free_fallback_when_primary_model_is_unavailable(
         "https://generativelanguage.googleapis.com/v1beta/openai",
     )
     monkeypatch.setattr(settings, "MACRO_API_KEY", "test-gemini-key")
-    monkeypatch.setattr(settings, "MACRO_MODEL", "gemini-2.5-flash")
+    monkeypatch.setattr(settings, "MACRO_MODEL", "gemini-3.5-flash-lite")
     monkeypatch.setattr(settings, "MACRO_FALLBACK_MODEL", "gemini-3.8-flash")
     request_models = []
 
     def handler(request):
         model = json.loads(request.content)["model"]
         request_models.append(model)
-        if model == "gemini-2.5-flash":
+        if model == "gemini-3.5-flash-lite":
             return httpx.Response(primary_status)
         return _successful_macro_response()
 
@@ -536,7 +536,7 @@ async def test_macro_uses_free_fallback_when_primary_model_is_unavailable(
         assert await analysis.generate_macro_briefs(db) == len(SUPPORTED_SYMBOLS)
         primary_attempts = 3 if primary_status == 503 else 1
         assert request_models == (
-            ["gemini-2.5-flash"] * primary_attempts + ["gemini-3.8-flash"]
+            ["gemini-3.5-flash-lite"] * primary_attempts + ["gemini-3.8-flash"]
         )
         assert delays == ([1.0, 2.0] if primary_status == 503 else [])
         assert {

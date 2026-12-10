@@ -38,11 +38,11 @@ Generate separate values for `POSTGRES_PASSWORD` and `SECRET_KEY` with `openssl 
 Macro model configuration is deliberately restricted to verified free-tier endpoints/models:
 
 - **OpenRouter (default):** set `MACRO_API_BASE_URL=https://openrouter.ai/api/v1`, provide `MACRO_API_KEY` or reuse `OPENROUTER_API_KEY`, and choose a model ID ending in `:free`.
-- **Google AI Studio:** set `MACRO_API_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai`, set `MACRO_API_KEY` to the AI Studio API key, and set `MACRO_MODEL=gemini-3.8-flash`. The service allows only this currently documented free-tier Gemini model. Confirm the Google project remains on the free tier; do not enable paid billing for this workload.
+- **Google AI Studio:** set `MACRO_API_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai`, set `MACRO_API_KEY` to the AI Studio API key, and use `MACRO_MODEL=gemini-3.5-flash-lite` with `MACRO_FALLBACK_MODEL=gemini-3.8-flash`. Both models are allowlisted free-tier Gemini models. Confirm the Google project remains on the free tier; do not enable paid billing for this workload.
 
 If the key is empty, source ingestion still runs and model briefs are skipped. The provider call has a bounded timeout, redirects are disabled, and only the two HTTPS API origins above are accepted. HTTP 429 responses are recorded as `rate_limited` and return normally so APScheduler can continue; there is no automatic paid-provider fallback. OpenRouter model IDs not ending in `:free`, other Gemini model IDs, and unknown API endpoints are blocked.
 
-Official provider references: [Gemini OpenAI compatibility](https://aistudio.google.com/docs/openai), [Gemini 3.8 Flash model/pricing](https://aistudio.google.com/docs/models/gemini-3.8-flash), and [OpenRouter free models](https://openrouter.ai/models?max_price=0).
+Official provider references: [Gemini OpenAI compatibility](https://aistudio.google.com/docs/openai), [Gemini 3.5 Flash-Lite model/pricing](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite), [Gemini 3.8 Flash model/pricing](https://aistudio.google.com/docs/models/gemini-3.8-flash), and [OpenRouter free models](https://openrouter.ai/models?max_price=0).
 
 After the workflow reports healthy services, enable private HTTPS access on the VM:
 

@@ -28,7 +28,8 @@ Copy `.env.example` → `backend/.env` to start.
 | `FLOW_MODEL` | `meta-llama/llama-3.2-3b-instruct:free` | OpenRouter model id for the FLOW chat path. |
 | `MACRO_API_BASE_URL` | `https://openrouter.ai/api/v1` | Macro-only OpenAI-compatible endpoint. Only OpenRouter and Google AI Studio HTTPS origins are allowed. |
 | `MACRO_API_KEY` | `""` | Macro provider key. OpenRouter falls back to `OPENROUTER_API_KEY`; Google AI Studio requires this setting. |
-| `MACRO_MODEL` | `meta-llama/llama-3.2-3b-instruct:free` | Macro reasoning model. OpenRouter IDs must end in `:free`; Google AI Studio currently permits `gemini-3.8-flash` only. |
+| `MACRO_MODEL` | `meta-llama/llama-3.2-3b-instruct:free` | Macro reasoning model. OpenRouter IDs must end in `:free`; Google AI Studio permits the allowlisted free-tier Gemini models. |
+| `MACRO_FALLBACK_MODEL` | `gemini-3.8-flash` | Optional free model tried after the primary returns HTTP 404, 429, or 503. On OpenRouter, `FLOW_MODEL` is used unless this value ends in `:free`. |
 | `MACRO_SCAN_INTERVAL_HOURS` | `4` | Interval for evidence ingestion and optional macro brief generation. HTTP 429 is recorded and does not abort the scheduler. |
 | `PAPER_EXECUTE` | `false` | Off by default. The separate OANDA practice runner refuses order placement unless explicitly enabled; it is not launched by the cloud scheduler. |
 | `ADZUNA_APP_ID` / `ADZUNA_API_KEY` / `REED_API_KEY` | `""` | Job-board API credentials for the Discovery Inbox. |

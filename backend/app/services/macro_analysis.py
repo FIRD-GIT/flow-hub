@@ -19,7 +19,7 @@ from app.models.macro import (
 from app.services.macro_sources import cftc_market_kind
 
 logger = logging.getLogger("flow.macro.analysis")
-GEMINI_FREE_MODELS = frozenset({"gemini-2.5-flash", "gemini-3.8-flash"})
+GEMINI_FREE_MODELS = frozenset({"gemini-3.5-flash-lite", "gemini-3.8-flash"})
 RETRYABLE_STATUS_CODES = frozenset({429, 503})
 FALLBACK_STATUS_CODES = RETRYABLE_STATUS_CODES | {404}
 MAX_MACRO_RETRIES = 2
