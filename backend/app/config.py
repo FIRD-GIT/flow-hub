@@ -55,6 +55,12 @@ class Settings(BaseSettings):
     OANDA_TOKEN: str = ""
     OANDA_ACCOUNT_ID: str = ""
     PAPER_EXECUTE: bool = False
+    ALGOBARS_WEBHOOK_SECRET: str = ""
+    PAPER_RISK_CONFIG_TOKEN: str = ""
+    PAPER_RISK_PCT: float = 0.015
+    PAPER_STARTING_BALANCE: float = 10000.0
+    MAX_DAILY_LOSSES: int = 1
+    PAPER_DEFAULT_CONTRACT_MULTIPLIER: float = 1.0
     # Default per-trade / aggregate risk displayed by the portfolio summary and
     # used as documentation defaults; alerts-only, never auto-executed.
     RISK_PER_TRADE_PERCENT: float = 0.5

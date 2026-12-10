@@ -2,21 +2,46 @@
 Risk Engine Tests
 """
 
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 from app.main import app
-from app.database import Base, engine as db_engine
+from app.database import Base, get_db
 from app.utils.clock import naive_utcnow
 
 
-def _reset_db():
-    Base.metadata.drop_all(bind=db_engine)
-    Base.metadata.create_all(bind=db_engine)
+@pytest.fixture
+def risk_test_client(tmp_path):
+    engine = create_engine(
+        f"sqlite:///{tmp_path / 'risk-engine.db'}",
+        connect_args={"check_same_thread": False},
+    )
+    TestSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+    def override_get_db():
+        db = TestSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    previous_override = app.dependency_overrides.get(get_db)
+    app.dependency_overrides[get_db] = override_get_db
+    Base.metadata.create_all(bind=engine)
+    try:
+        yield TestClient(app)
+    finally:
+        if previous_override is None:
+            app.dependency_overrides.pop(get_db, None)
+        else:
+            app.dependency_overrides[get_db] = previous_override
+        engine.dispose()
 
 
-def test_daily_loss_limit_blocks_new_trades():
-    _reset_db()
-    client = TestClient(app)
+def test_daily_loss_limit_blocks_new_trades(risk_test_client):
+    client = risk_test_client
     seeded = client.post("/api/trading/trades", json={
         "symbol": "BTCUSD",
         "signal_type": "long",
@@ -39,9 +64,8 @@ def test_daily_loss_limit_blocks_new_trades():
     assert data["allowed"] is False
 
 
-def test_concurrent_risk_limit_blocks_new_trades():
-    _reset_db()
-    client = TestClient(app)
+def test_concurrent_risk_limit_blocks_new_trades(risk_test_client):
+    client = risk_test_client
     response = client.post("/api/trading/risk-check", json={
         "symbol": "ETHUSD",
         "proposed_risk_percent": 0.5,
@@ -54,9 +78,8 @@ def test_concurrent_risk_limit_blocks_new_trades():
     assert data["allowed"] is False
 
 
-def test_max_open_positions_per_symbol_blocks():
-    _reset_db()
-    client = TestClient(app)
+def test_max_open_positions_per_symbol_blocks(risk_test_client):
+    client = risk_test_client
     now = naive_utcnow().isoformat()
     seeded = client.post("/api/trading/trades", json={
         "symbol": "BTCUSD",
@@ -79,9 +102,8 @@ def test_max_open_positions_per_symbol_blocks():
     assert data["allowed"] is False
 
 
-def test_risk_check_passes_when_no_limits_exceeded():
-    _reset_db()
-    client = TestClient(app)
+def test_risk_check_passes_when_no_limits_exceeded(risk_test_client):
+    client = risk_test_client
     response = client.post("/api/trading/risk-check", json={
         "symbol": "ETHUSD",
         "proposed_risk_percent": 0.5,
@@ -93,9 +115,8 @@ def test_risk_check_passes_when_no_limits_exceeded():
     assert data["allowed"] is True
 
 
-def test_invalid_risk_input_rejected():
-    _reset_db()
-    client = TestClient(app)
+def test_invalid_risk_input_rejected(risk_test_client):
+    client = risk_test_client
     response = client.post("/api/trading/risk-check", json={
         "symbol": "ETHUSD",
         "proposed_risk_percent": 0,
@@ -104,9 +125,8 @@ def test_invalid_risk_input_rejected():
     assert response.status_code == 422
 
 
-def test_backtest_does_not_modify_risk_state():
-    _reset_db()
-    client = TestClient(app)
+def test_backtest_does_not_modify_risk_state(risk_test_client):
+    client = risk_test_client
     before = client.get("/api/trading/trades").json()
     count_before = len(before)
     response = client.post("/api/trading/backtest", json={

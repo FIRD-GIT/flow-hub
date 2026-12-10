@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.database import engine, initialize_schema
-from app.routers import jobs, trading, health, agents, flow, portfolio, discovery, email_updates, clipping, analysis, flo_tasks
+from app.routers import jobs, trading, health, agents, flow, portfolio, discovery, email_updates, clipping, analysis, flo_tasks, algobars
 from app.tasks.scheduler import start_scheduler, stop_scheduler
 
 logging.basicConfig(level=logging.INFO)
@@ -47,6 +47,7 @@ app.add_middleware(
 
 app.include_router(jobs.router, prefix="/api/jobs", tags=["jobs"])
 app.include_router(trading.router, prefix="/api/trading", tags=["trading"])
+app.include_router(algobars.router)
 app.include_router(health.router, prefix="/api/health", tags=["health"])
 app.include_router(agents.router, prefix="/api/agents", tags=["agents"])
 app.include_router(flow.router, prefix="/api/flow", tags=["flow"])
@@ -85,6 +86,7 @@ async def api_root():
         "endpoints": {
             "jobs": "/api/jobs",
             "trading": "/api/trading",
+            "algobars_webhook": "/api/trading/algobars-webhook",
             "health": "/api/health",
             "agents": "/api/agents",
             "flow": "/api/flow",

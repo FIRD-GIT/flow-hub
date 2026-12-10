@@ -12,6 +12,8 @@ from app.database import get_db
 from app.models.signal import Signal
 from app.models.trade import Trade
 from app.models.activity_log import ActivityLog
+from app.models.paper_risk_config import PaperRiskConfig
+from app.models.paper_trade import PaperTrade
 from app.models.macro import MacroBrief, MacroCalendarEvent, MacroObservation, MacroSourceStatus
 from app.schemas.signal import SignalCreate, SignalResponse
 from app.schemas.trade import TradeCreate, TradeUpdate, TradeResponse
@@ -452,8 +454,35 @@ async def run_historical_backtest(request: BacktestRequest):
 
 
 @router.get("/paper-trade")
-async def paper_trade_performance():
-    return {"status": "not implemented"}
+async def paper_trade_performance(db: Session = Depends(get_db)):
+    """Return read-only performance for the simulated paper ledger."""
+    closed = db.query(PaperTrade).filter(PaperTrade.status == "closed").all()
+    open_count = (
+        db.query(func.count(PaperTrade.id))
+        .filter(PaperTrade.status == "open")
+        .scalar()
+        or 0
+    )
+    wins = sum(1 for trade in closed if float(trade.net_pnl or 0.0) > 0)
+    losses = sum(1 for trade in closed if float(trade.net_pnl or 0.0) < 0)
+    net_pnl = sum(float(trade.net_pnl or 0.0) for trade in closed)
+    decisive = wins + losses
+    config = db.query(PaperRiskConfig).filter(PaperRiskConfig.id == 1).one_or_none()
+    starting_balance = (
+        config.starting_balance if config else settings.PAPER_STARTING_BALANCE
+    )
+    return {
+        "mode": "paper_only",
+        "live_orders_enabled": False,
+        "open_trades": open_count,
+        "closed_trades": len(closed),
+        "wins": wins,
+        "losses": losses,
+        "win_rate_percent": round(wins / decisive * 100, 2) if decisive else 0.0,
+        "net_pnl": round(net_pnl, 2),
+        "starting_balance": starting_balance,
+        "current_equity": round(starting_balance + net_pnl, 2),
+    }
 
 
 @router.get("/price/{symbol}")

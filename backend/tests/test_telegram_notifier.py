@@ -2,6 +2,7 @@ from datetime import datetime
 
 import httpx
 
+from app.models.paper_trade import PaperTrade
 from app.models.signal import Signal
 from app.services import telegram_notifier
 
@@ -48,6 +49,34 @@ def test_format_signal_message_omits_unavailable_optional_values():
     assert "Confidence:" not in message
     assert "Strategy:" not in message
     assert "Reasons:" not in message
+
+
+def test_format_paper_trade_message_is_explicitly_simulated():
+    trade = PaperTrade(
+        symbol="XAUUSD",
+        side="long",
+        requested_entry=100,
+        requested_stop=95,
+        requested_target=110,
+        size=30,
+        contract_multiplier=1,
+        risk_pct=0.015,
+        risk_amount=150,
+        macro_bias="bullish",
+        timeframe="15m",
+        source_setup="breakout",
+        prop_eligible=False,
+        prop_tag="PAPER DATA ONLY — DAILY PROP LOSS LIMIT REACHED",
+    )
+
+    message = telegram_notifier.format_paper_trade_message(trade)
+
+    assert "PAPER LONG XAUUSD" in message
+    assert "PAPER ONLY — no live order was placed." in message
+    assert "Size: 30 paper units" in message
+    assert "Estimated account risk: 1.50%" in message
+    assert "Estimated stop risk: 150.00" in message
+    assert "PAPER DATA ONLY — DAILY PROP LOSS LIMIT REACHED" in message
 
 
 def test_send_signal_notification_uses_plain_text_and_does_not_log_bot_token(

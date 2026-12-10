@@ -47,6 +47,15 @@ def setup_db():
     Base.metadata.drop_all(bind=engine)
 
 
+@pytest.fixture
+def db_session():
+    db = TestingSessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
 def test_root():
     response = client.get("/")
     assert response.status_code == 200

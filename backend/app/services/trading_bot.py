@@ -282,7 +282,7 @@ async def get_ohlc(symbol: str, timeframe: str = "15m") -> Optional[pd.DataFrame
     symbol = normalize_symbol(symbol)
 
     # Map timeframe to Kraken interval
-    timeframe_map = {"15m": 15, "1h": 60, "4h": 240, "1m": 1}
+    timeframe_map = {"1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240, "1d": 1440}
     kraken_interval = timeframe_map.get(timeframe, 15)
 
     # Crypto via Kraken
@@ -292,7 +292,10 @@ async def get_ohlc(symbol: str, timeframe: str = "15m") -> Optional[pd.DataFrame
     # XAUUSD, EURUSD, NDQ, US30 via Yahoo Finance
     # Yahoo caps intraday history: 15m -> 60d max, 1h/4h -> 730d max
     if symbol in YF_SYMBOLS:
-        yf_period = "60d" if timeframe == "15m" else "730d"
+        if timeframe == "1m":
+            yf_period = "7d"
+        else:
+            yf_period = "60d" if timeframe in {"5m", "15m", "30m"} else "730d"
         return await get_yf_ohlc(symbol, timeframe=timeframe, period=yf_period)
 
     return None
