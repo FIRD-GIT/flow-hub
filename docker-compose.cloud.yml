@@ -4,8 +4,20 @@ services:
   postgres:
     image: postgres:15-alpine
     restart: unless-stopped
-    cpus: 0.5
-    mem_limit: 2g
+    cpus: 0.2
+    mem_limit: 192m
+    mem_reservation: 64m
+    memswap_limit: 384m
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=15
+      - -c
+      - work_mem=1MB
+      - -c
+      - maintenance_work_mem=32MB
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in the server .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the server .env}
@@ -23,9 +35,20 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    cpus: 0.1
-    mem_limit: 512m
-    command: ["redis-server", "--appendonly", "yes"]
+    cpus: 0.05
+    mem_limit: 80m
+    mem_reservation: 24m
+    memswap_limit: 160m
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory",
+        "64mb",
+        "--maxmemory-policy",
+        "noeviction",
+      ]
     volumes:
       - redis_data:/data
     healthcheck:
@@ -44,7 +67,9 @@ services:
     command: ["python", "-m", "alembic", "upgrade", "head"]
     restart: "no"
     cpus: 0.2
-    mem_limit: 1g
+    mem_limit: 192m
+    mem_reservation: 64m
+    memswap_limit: 384m
     env_file:
       - .env
     environment:
@@ -62,8 +87,10 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     restart: unless-stopped
-    cpus: 1.0
-    mem_limit: 4g
+    cpus: 0.5
+    mem_limit: 320m
+    mem_reservation: 128m
+    memswap_limit: 640m
     env_file:
       - .env
     environment:
@@ -116,10 +143,13 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${PUBLIC_APP_URL:?Set PUBLIC_APP_URL to the private Tailscale HTTPS URL}
     restart: unless-stopped
-    cpus: 0.3
-    mem_limit: 1g
+    cpus: 0.2
+    mem_limit: 176m
+    mem_reservation: 64m
+    memswap_limit: 352m
     environment:
       NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=128
     depends_on:
       backend:
         condition: service_healthy
@@ -141,8 +171,10 @@ services:
   proxy:
     image: caddy:2-alpine
     restart: unless-stopped
-    cpus: 0.1
-    mem_limit: 256m
+    cpus: 0.05
+    mem_limit: 48m
+    mem_reservation: 16m
+    memswap_limit: 96m
     ports:
       - "127.0.0.1:8080:80"
     volumes:

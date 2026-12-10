@@ -113,7 +113,7 @@ jobs:
             sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$backup"
           chmod 600 "$backup"
           test -s "$backup"
-          docker compose -f docker-compose.cloud.yml up -d --wait --wait-timeout 300
+          docker compose -f docker-compose.cloud.yml up -d --wait --wait-timeout 900
           docker compose -f docker-compose.cloud.yml ps
           rm -f "$root/flowhub-$revision.tar.gz"
           REMOTE
