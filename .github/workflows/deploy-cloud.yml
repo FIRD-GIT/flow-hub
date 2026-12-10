@@ -114,7 +114,19 @@ jobs:
             sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$backup"
           chmod 600 "$backup"
           test -s "$backup"
-          docker compose -f docker-compose.cloud.yml up -d --wait --wait-timeout 900 --force-recreate backend frontend proxy
+          docker compose -f docker-compose.cloud.yml up -d --wait --wait-timeout 900 --build --force-recreate backend frontend proxy
+          for service in backend frontend proxy; do
+            container="$(docker compose -f docker-compose.cloud.yml ps -q "$service")"
+            if [[ -z "$container" ]]; then
+              echo "Deployment did not create service $service" >&2
+              exit 1
+            fi
+            running_release="$(docker inspect --format '{{ index .Config.Labels "com.docker.compose.project.working_dir" }}' "$container")"
+            if [[ "$running_release" != "$release" ]]; then
+              echo "Service $service is running from $running_release, expected $release" >&2
+              exit 1
+            fi
+          done
           docker compose -f docker-compose.cloud.yml ps
           rm -f "$archive"
           REMOTE

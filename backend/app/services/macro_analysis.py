@@ -28,10 +28,17 @@ CFTC_CONTEXT_MAX_CHARS = 4000
 SUPPORTED_SYMBOLS = ("XAUUSD", "NDQ", "US30", "EURUSD", "BTCUSD", "ETHUSD")
 KNOWN_GAPS = (
     "Fed funds futures/OIS market repricing is not ingested.",
-    "Geopolitical and fiscal-regime evidence is not ingested.",
+    "Geopolitical coverage is secondary headlines only; no verified "
+    "fiscal-regime dataset is ingested.",
     "No validated instrument-specific technical trigger is connected to this brief.",
     "No account-specific position sizing or prop-firm evaluation profile is applied.",
 )
+CFTC_EVIDENCE_SOURCES = {"cftc", "cftc_usd_index"}
+NEWS_EVIDENCE_SOURCES = {"fed_rss", "news_rss"}
+MAX_OBSERVATIONS_FOR_EVIDENCE = 300
+MAX_OBSERVATIONS_PER_SERIES = 5
+MAX_HEADLINES_PER_SOURCE = 6
+MAX_NEWS_AGE_DAYS = 7
 
 
 class CitedDriver(BaseModel):
@@ -135,7 +142,7 @@ def _readiness_gaps(db: Session, now: datetime) -> list[str]:
     observations = (
         db.query(MacroObservation)
         .order_by(MacroObservation.observed_at.desc())
-        .limit(200)
+        .limit(MAX_OBSERVATIONS_FOR_EVIDENCE)
         .all()
     )
     latest = {}
@@ -149,12 +156,27 @@ def _readiness_gaps(db: Session, now: datetime) -> list[str]:
     dxy = latest.get(("yahoo_finance", "dxy_close"))
     if dxy is None or now - _utc(dxy.observed_at) > timedelta(days=4):
         gaps.append("Fresh DXY aggregator data is unavailable.")
-    cot_rows = [
-        row for (source, series), row in latest.items()
-        if source == "cftc" and series.startswith("cot:")
-    ]
-    if not cot_rows or all(now - _utc(row.observed_at) > timedelta(days=14) for row in cot_rows):
+    gold = latest.get(("yahoo_gold", "gc_futures_close"))
+    if gold is None or now - _utc(gold.observed_at) > timedelta(days=4):
+        gaps.append("Fresh GC=F gold-futures data is unavailable.")
+    fresh_gold_cot = any(
+        row.source == "cftc"
+        and isinstance(row.payload, dict)
+        and isinstance(row.payload.get("market"), str)
+        and cftc_market_kind(row.payload["market"]) == "gold"
+        and now - _utc(row.observed_at) <= timedelta(days=14)
+        for row in observations
+    )
+    if not fresh_gold_cot:
         gaps.append("Fresh weekly CFTC positioning data is unavailable.")
+    recent_news = any(
+        row.source == "news_rss"
+        and row.published_at is not None
+        and now - _utc(row.published_at) <= timedelta(days=MAX_NEWS_AGE_DAYS)
+        for row in observations
+    )
+    if not recent_news:
+        gaps.append("Recent macro/geopolitical headlines are unavailable.")
     latest_calendar = (
         db.query(MacroCalendarEvent)
         .order_by(MacroCalendarEvent.fetched_at.desc())
@@ -168,11 +190,13 @@ def _readiness_gaps(db: Session, now: datetime) -> list[str]:
     return gaps
 
 
-def _evidence(db: Session) -> tuple[list[dict], dict[str, dict]]:
+def _evidence(
+    db: Session, now: datetime | None = None
+) -> tuple[list[dict], dict[str, dict]]:
     observations = (
         db.query(MacroObservation)
         .order_by(MacroObservation.observed_at.desc())
-        .limit(80)
+        .limit(MAX_OBSERVATIONS_FOR_EVIDENCE)
         .all()
     )
     events = (
@@ -183,32 +207,54 @@ def _evidence(db: Session) -> tuple[list[dict], dict[str, dict]]:
     )
     items = []
     by_id = {}
-    seen_cftc_series = set()
+    seen_cftc_markets = set()
+    series_counts = {}
+    headline_counts = {}
+    now = _utc(now or datetime.now(timezone.utc))
     for row in observations:
-        payload = row.payload or {}
+        payload = row.payload if isinstance(row.payload, dict) else {}
         series = row.series
-        if row.source == "cftc":
-            if not isinstance(payload, dict):
-                continue
+        if row.source in CFTC_EVIDENCE_SOURCES:
             market = payload.get("market")
             market_kind = (
                 cftc_market_kind(market) if isinstance(market, str) else None
             )
             if (
                 market_kind is None
-                or row.series in seen_cftc_series
+                or market_kind in seen_cftc_markets
+                or now - _utc(row.observed_at) > timedelta(days=14)
             ):
                 continue
-            seen_cftc_series.add(row.series)
-            series = f"cot:{market_kind}:leveraged_money_net"
+            seen_cftc_markets.add(market_kind)
+            category = payload.get("category")
+            if category not in {"managed_money", "leveraged_money"}:
+                category = "leveraged_money"
+            series = f"cot:{market_kind}:{category}_net"
             payload = {
                 "market": market[:128],
                 "long": str(payload.get("long") or "")[:24],
                 "short": str(payload.get("short") or "")[:24],
                 "open_interest": str(payload.get("open_interest") or "")[:24],
                 "report_week": str(payload.get("report_week") or "")[:16],
-                "category": "leveraged_money",
+                "category": category,
             }
+        elif row.source in NEWS_EVIDENCE_SOURCES:
+            published_at = row.published_at or row.observed_at
+            if now - _utc(published_at) > timedelta(days=MAX_NEWS_AGE_DAYS):
+                continue
+            if headline_counts.get(row.source, 0) >= MAX_HEADLINES_PER_SOURCE:
+                continue
+            headline_counts[row.source] = headline_counts.get(row.source, 0) + 1
+            payload = {
+                "title": str(payload.get("title") or "")[:255],
+                "description": str(payload.get("description") or "")[:400],
+                "url": str(payload.get("url") or "")[:500],
+            }
+        else:
+            key = (row.source, row.series)
+            if series_counts.get(key, 0) >= MAX_OBSERVATIONS_PER_SERIES:
+                continue
+            series_counts[key] = series_counts.get(key, 0) + 1
         evidence_id = f"o:{row.id}"
         item = {
             "id": evidence_id,
@@ -216,9 +262,11 @@ def _evidence(db: Session) -> tuple[list[dict], dict[str, dict]]:
             "series": series[:160],
             "value": row.value,
             "unit": row.unit,
-            "observed_at": row.observed_at.isoformat(),
-            "published_at": row.published_at.isoformat() if row.published_at else None,
-            "fetched_at": row.fetched_at.isoformat(),
+            "observed_at": _utc(row.observed_at).isoformat(),
+            "published_at": (
+                _utc(row.published_at).isoformat() if row.published_at else None
+            ),
+            "fetched_at": _utc(row.fetched_at).isoformat(),
             "source_url": row.source_url,
             "quality": row.quality,
             "payload": payload,
@@ -233,8 +281,10 @@ def _evidence(db: Session) -> tuple[list[dict], dict[str, dict]]:
             "title": row.title,
             "country": row.country,
             "impact": row.impact,
-            "scheduled_at": row.scheduled_at.isoformat() if row.scheduled_at else None,
-            "fetched_at": row.fetched_at.isoformat(),
+            "scheduled_at": (
+                _utc(row.scheduled_at).isoformat() if row.scheduled_at else None
+            ),
+            "fetched_at": _utc(row.fetched_at).isoformat(),
             "actual": row.actual,
             "forecast": row.forecast,
             "previous": row.previous,
@@ -246,7 +296,7 @@ def _evidence(db: Session) -> tuple[list[dict], dict[str, dict]]:
     limited_items = []
     cftc_items = []
     for item in items:
-        if item["source"] != "cftc":
+        if item["source"] not in CFTC_EVIDENCE_SOURCES:
             limited_items.append(item)
             continue
         candidate = [*cftc_items, item]

@@ -35,6 +35,25 @@ Copy `.env.example` → `backend/.env` to start.
 | `ADZUNA_APP_ID` / `ADZUNA_API_KEY` / `REED_API_KEY` | `""` | Job-board API credentials for the Discovery Inbox. |
 | `TWELVE_DATA_API_KEY` | `""` | Optional market-data key (backend only, no trading). |
 
+### Macro evidence sources
+
+The scheduled macro scan uses no-key public sources: official U.S. Treasury
+2-year/10-year yields and Federal Reserve monetary-policy RSS; CFTC Disaggregated
+futures data for COMEX Gold managed-money positions; CFTC TFF data for the USD
+Index; Yahoo Finance daily DXY and GC=F closes; and bounded Google News RSS
+headlines as secondary context. Economic-calendar events come from the existing
+secondary calendar feed. Source failures are recorded independently so one
+unavailable feed does not prevent the others from being stored.
+
+Gold CFTC evidence is kept separate from USD Index positioning and must be no
+older than 14 days to count as fresh. Macro synthesis only includes the latest
+eligible Gold and USD Index rows, up to six recent headlines per RSS feed, and
+bounded snippets; stale COT/headline items are excluded. Headline text is
+untrusted secondary evidence, not a verified geopolitical data source. Missing
+or stale core inputs keep a generated brief marked `insufficient_evidence` and
+non-actionable; a generated macro brief is research context, not a trading
+signal.
+
 ### Risk guardrails (read-only; alerts only — no auto-execution)
 
 | Variable | Default |

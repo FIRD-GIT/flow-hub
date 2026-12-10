@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import httpx
 import pytest
@@ -14,13 +14,15 @@ from app.services.macro_analysis import (
     _validate_citations,
 )
 from app.services.macro_sources import (
-    CFTC_URL,
+    CFTC_GOLD_URL,
+    CFTC_USD_INDEX_URL,
     _fetch_source_data,
     _get_limited_text,
     _parse_calendar_datetime,
     cftc_market_kind,
     parse_cftc_rows,
     parse_calendar_xml,
+    parse_rss_feed,
     parse_treasury_csv,
 )
 from app.models.macro import (
@@ -55,8 +57,8 @@ def test_cftc_parser_uses_latest_relevant_report_and_net_positions():
         {
             "market_and_exchange_names": "GOLD - COMMODITY EXCHANGE INC.",
             "report_date_as_yyyy_mm_dd": "2026-12-01T00:00:00.000",
-            "lev_money_positions_long": "120",
-            "lev_money_positions_short": "80",
+            "m_money_positions_long_all": "120",
+            "m_money_positions_short_all": "80",
             "open_interest_all": "1000",
         },
         {
@@ -68,8 +70,8 @@ def test_cftc_parser_uses_latest_relevant_report_and_net_positions():
         {
             "market_and_exchange_names": "GOLD - COMMODITY EXCHANGE INC.",
             "report_date_as_yyyy_mm_dd": "2026-11-24T00:00:00.000",
-            "lev_money_positions_long": "100",
-            "lev_money_positions_short": "80",
+            "m_money_positions_long_all": "100",
+            "m_money_positions_short_all": "80",
         },
         {
             "market_and_exchange_names": "UNRELATED MARKET",
@@ -104,7 +106,10 @@ def test_cftc_parser_uses_latest_relevant_report_and_net_positions():
         cftc_market_kind("U.S. DOLLAR INDEX - ICE FUTURES U.S.")
         == "usd_dollar_index"
     )
+    assert cftc_market_kind("MICRO GOLD - COMMODITY EXCHANGE INC.") is None
     assert cftc_market_kind("GOLD - NEW YORK MERCANTILE EXCHANGE") is None
+    assert gold["payload"]["category"] == "managed_money"
+    assert usd_index["payload"]["category"] == "leveraged_money"
 
 
 def test_calendar_parser_keeps_actual_forecast_and_previous_values():
@@ -174,12 +179,15 @@ def test_macro_readiness_rejects_missing_sources_and_accepts_fresh_context():
     db = Session(engine)
     now = datetime(2026, 12, 10, tzinfo=timezone.utc)
     try:
-        assert len(_readiness_gaps(db, now)) == 5
+        initial_gaps = _readiness_gaps(db, now)
+        assert any("CFTC positioning" in gap for gap in initial_gaps)
+        assert any("GC=F" in gap for gap in initial_gaps)
+        assert any("headlines" in gap for gap in initial_gaps)
         observations = [
             ("treasury", "treasury_2y", now),
             ("treasury", "treasury_10y", now),
             ("yahoo_finance", "dxy_close", now),
-            ("cftc", "cot:GOLD:leveraged_money_net", now),
+            ("yahoo_gold", "gc_futures_close", now),
         ]
         for source, series, observed_at in observations:
             db.add(
@@ -195,6 +203,33 @@ def test_macro_readiness_rejects_missing_sources_and_accepts_fresh_context():
                 )
             )
         db.add(
+            MacroObservation(
+                source="cftc",
+                series="cot:GOLD:managed_money_net",
+                value=1.0,
+                unit="contracts",
+                observed_at=now,
+                fetched_at=now,
+                source_url="https://publicreporting.cftc.gov/",
+                quality="official",
+                payload={"market": "GOLD - COMMODITY EXCHANGE INC."},
+            )
+        )
+        db.add(
+            MacroObservation(
+                source="fed_rss",
+                series="headline:test",
+                value=None,
+                unit="headline",
+                observed_at=now,
+                published_at=now,
+                fetched_at=now,
+                source_url="https://www.federalreserve.gov/",
+                quality="official",
+                payload={"title": "Fed policy update"},
+            )
+        )
+        db.add(
             MacroCalendarEvent(
                 source="faireconomy",
                 external_id="test-event",
@@ -202,6 +237,22 @@ def test_macro_readiness_rejects_missing_sources_and_accepts_fresh_context():
                 scheduled_date="2026-12-10",
                 fetched_at=now,
                 source_url="https://example.invalid/calendar",
+            )
+        )
+        db.commit()
+        assert any("headlines" in gap for gap in _readiness_gaps(db, now))
+        db.add(
+            MacroObservation(
+                source="news_rss",
+                series="headline:news-test",
+                value=None,
+                unit="headline",
+                observed_at=now,
+                published_at=now,
+                fetched_at=now,
+                source_url="https://news.google.com/",
+                quality="secondary",
+                payload={"title": "Gold market update"},
             )
         )
         db.commit()
@@ -230,8 +281,8 @@ async def test_cftc_request_filters_markets_and_selects_only_needed_fields(monke
     captured = {}
 
     async def fake_get_limited_text(client, url, params=None):
-        if url == CFTC_URL:
-            captured.update(params or {})
+        if url in {CFTC_GOLD_URL, CFTC_USD_INDEX_URL}:
+            captured[url] = params or {}
             return "[]"
         if "treasury.gov" in url:
             return 'Date,"2 Yr","10 Yr"\n'
@@ -240,10 +291,128 @@ async def test_cftc_request_filters_markets_and_selects_only_needed_fields(monke
     monkeypatch.setattr(sources, "_get_limited_text", fake_get_limited_text)
     await _fetch_source_data()
 
-    assert "GOLD" in captured["$where"]
-    assert "DOLLAR INDEX" in captured["$where"]
-    assert "market_and_exchange_names" in captured["$select"]
-    assert int(captured["$limit"]) <= 100
+    gold_query = captured[CFTC_GOLD_URL]
+    usd_index_query = captured[CFTC_USD_INDEX_URL]
+    assert "GOLD" in gold_query["$where"]
+    assert "COMEX" in gold_query["$where"]
+    assert "m_money_positions_long_all" in gold_query["$select"]
+    assert "DOLLAR INDEX" in usd_index_query["$where"]
+    assert "lev_money_positions_long" in usd_index_query["$select"]
+    assert int(gold_query["$limit"]) <= 100
+    assert int(usd_index_query["$limit"]) <= 100
+
+
+def test_rss_parser_bounds_headlines_and_rejects_unsafe_links():
+    feed = """<rss><channel>
+      <item>
+        <title>Rate outlook &amp; gold</title>
+        <link>https://news.example/story</link>
+        <pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+        <description><![CDATA[<b>Yield update</b> with context.]]></description>
+      </item>
+      <item>
+        <title>Unsafe link</title>
+        <link>javascript:alert(1)</link>
+        <pubDate>Thu, 10 Dec 2026 12:01:00 GMT</pubDate>
+      </item>
+    </channel></rss>"""
+
+    observations = parse_rss_feed(feed)
+
+    assert len(observations) == 2
+    assert observations[0]["payload"]["title"] == "Rate outlook & gold"
+    assert observations[0]["payload"]["description"] == "Yield update with context."
+    assert observations[0]["source_url"] == "https://news.example/story"
+    assert observations[1]["source_url"] == ""
+
+
+def test_rss_parser_rejects_entity_declarations():
+    with pytest.raises(ValueError, match="rss_dtd_not_allowed"):
+        parse_rss_feed(
+            '<!DOCTYPE rss [<!ENTITY x "x">]><rss><channel></channel></rss>'
+        )
+
+
+@pytest.mark.asyncio
+async def test_macro_source_update_persists_rss_cftc_and_yahoo_observations(
+    monkeypatch,
+):
+    import pandas as pd
+    import app.services.macro_sources as sources
+    import app.services.trading_bot as trading_bot
+
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(bind=engine)
+    db = Session(engine)
+    now = datetime.now(timezone.utc)
+    frame = pd.DataFrame(
+        [{"close": 4200.0}],
+        index=pd.DatetimeIndex([now]),
+    )
+    feed_item = {
+        "series": "headline:fed",
+        "value": None,
+        "unit": "headline",
+        "observed_at": now,
+        "published_at": now,
+        "source_url": "https://news.example/fed",
+        "payload": {"title": "Fed policy news", "description": "Policy outlook"},
+    }
+
+    async def fake_fetch_source_data():
+        return {
+            "treasury": ("https://treasury.example", []),
+            "cftc": (
+                CFTC_GOLD_URL,
+                [{
+                    "series": "cot:GOLD:managed_money_net",
+                    "value": 20.0,
+                    "unit": "contracts",
+                    "observed_at": now,
+                    "payload": {
+                        "market": "GOLD - COMMODITY EXCHANGE INC.",
+                        "category": "managed_money",
+                    },
+                }],
+            ),
+            "cftc_usd_index": (CFTC_USD_INDEX_URL, []),
+            "faireconomy": (sources.FAECONOMY_URL, []),
+            "fed_rss": (sources.FED_MONETARY_RSS_URL, [feed_item]),
+            "news_rss": (sources.GOOGLE_NEWS_RSS_URL, []),
+        }
+
+    async def fake_yahoo_ohlc(*args, **kwargs):
+        return frame
+
+    monkeypatch.setattr(sources, "_fetch_source_data", fake_fetch_source_data)
+    monkeypatch.setattr(trading_bot, "get_yf_ohlc", fake_yahoo_ohlc)
+
+    try:
+        counts = await sources.update_macro_sources(db)
+        persisted_sources = {
+            row.source for row in db.query(MacroObservation).all()
+        }
+        persisted_fed = (
+            db.query(MacroObservation)
+            .filter_by(source="fed_rss")
+            .one()
+        )
+
+        assert counts["cftc"] == 1
+        assert counts["fed_rss"] == 1
+        assert counts["yahoo_finance"] == 1
+        assert counts["yahoo_gold"] == 1
+        assert {"cftc", "fed_rss", "yahoo_finance", "yahoo_gold"} <= persisted_sources
+        assert persisted_fed.published_at.replace(tzinfo=timezone.utc) == now
+        assert persisted_fed.source_url == "https://news.example/fed"
+    finally:
+        db.close()
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
 
 
 def test_macro_evidence_caps_cftc_context_and_drops_unrelated_markets():
@@ -289,7 +458,7 @@ def test_macro_evidence_caps_cftc_context_and_drops_unrelated_markets():
         )
         db.commit()
 
-        items, _ = _evidence(db)
+        items, _ = _evidence(db, now=now)
         cftc_items = [item for item in items if item["source"] == "cftc"]
 
         assert cftc_items
@@ -302,6 +471,50 @@ def test_macro_evidence_caps_cftc_context_and_drops_unrelated_markets():
             for item in cftc_items
         )
         assert all(len(item["payload"]["market"]) <= 128 for item in cftc_items)
+    finally:
+        db.close()
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
+
+
+def test_macro_evidence_limits_recent_headlines_and_excludes_stale_items():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(bind=engine)
+    db = Session(engine)
+    now = datetime(2026, 12, 10, tzinfo=timezone.utc)
+    try:
+        for index in range(8):
+            published_at = now - timedelta(days=8) if index == 7 else now
+            db.add(
+                MacroObservation(
+                    source="news_rss",
+                    series=f"headline:{index}",
+                    value=None,
+                    unit="headline",
+                    observed_at=published_at,
+                    published_at=published_at,
+                    fetched_at=now,
+                    source_url="https://news.example/story",
+                    quality="secondary",
+                    payload={
+                        "title": f"Headline {index}",
+                        "description": "d" * 1000,
+                        "url": "https://news.example/story",
+                    },
+                )
+            )
+        db.commit()
+
+        items, _ = _evidence(db, now=now)
+        headlines = [item for item in items if item["source"] == "news_rss"]
+
+        assert len(headlines) == 6
+        assert all(len(item["payload"]["description"]) <= 400 for item in headlines)
+        assert all(item["published_at"] == now.isoformat() for item in headlines)
     finally:
         db.close()
         Base.metadata.drop_all(bind=engine)
